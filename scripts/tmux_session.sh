@@ -2,7 +2,7 @@
 
 # Pick a project/worktree dir and attach (or create) a tmux session for it.
 # A fresh session gets four windows: claude, nvim, lazygit, terminal.
-# A standalone "0-spock" session (one window) is also ensured; the 0- prefix sorts it first in the session list.
+# A standalone "0-spock" session (spock, plus a dotfiles shell) is also ensured; the 0- prefix sorts it first in the session list.
 
 if [[ $# -eq 1 ]]; then
     # Resolve relative paths (including ".") to absolute so the session name is sane
@@ -38,9 +38,12 @@ setup_windows() {
 }
 
 ensure_spock_session() {
-    tmux has-session -t="0-spock" 2> /dev/null && return
-    tmux new-session -ds "0-spock" -n spock -c "$HOME"
-    tmux send-keys -t "0-spock:spock" "spock" C-m
+    if ! tmux has-session -t="0-spock" 2> /dev/null; then
+        tmux new-session -ds "0-spock" -n spock -c "$HOME"
+        tmux send-keys -t "0-spock:spock" "spock" C-m
+    fi
+    tmux list-windows -t "0-spock" -F '#W' | grep -qx dotfiles ||
+        tmux new-window -d -t "0-spock:" -n dotfiles -c "$HOME/.dotfiles"
 }
 
 # Not inside tmux and no server running: start fresh and attach
