@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 import sys
 import json
+import os
 import platform
+import re
+import unicodedata
 import socket
 import subprocess
 from datetime import datetime
@@ -37,6 +40,49 @@ def fg(c):
 
 def bg(c):
     return f"\033[48;5;{c}m"
+
+
+# Right-aligning: Claude Code passes the window width in COLUMNS; inside tmux the
+# pane width is the fallback. Without either, the badges just follow the text.
+ANSI = re.compile(r"\033\[[0-9;]*m")
+
+
+def display_width(text):
+    width = 0
+    for ch in ANSI.sub("", text):
+        if ch == "\ufe0f":
+            width += 1  # emoji presentation: the previous symbol takes two columns
+        elif unicodedata.combining(ch) or ch == "\u200d":
+            continue
+        elif unicodedata.east_asian_width(ch) in ("W", "F"):
+            width += 2
+        else:
+            width += 1
+    return width
+
+
+def terminal_width():
+    cols = os.environ.get("COLUMNS", "")
+    if cols.isdigit():
+        return int(cols)
+    pane = os.environ.get("TMUX_PANE")
+    if pane:
+        try:
+            out = subprocess.run(["tmux", "display", "-p", "-t", pane, "#{pane_width}"],
+                                 capture_output=True, text=True, timeout=1).stdout.strip()
+            if out.isdigit():
+                return int(out)
+        except Exception:
+            pass
+    return 0
+
+
+RIGHT_MARGIN = 4  # Claude Code indents the status line 2 columns and keeps 2 free at the right
+
+
+def right_align(left, right):
+    gap = terminal_width() - RIGHT_MARGIN - display_width(left) - display_width(right)
+    return f"{left}{' ' * max(gap, 1)}{right}"
 
 
 def pill(text, text_color, box_color):
@@ -149,9 +195,10 @@ if week is not None:
 
 
 if branch:
-    print(f"{CYAN}[{model}]{RESET} 📁 {dir_name} | 🌿 {branch} {git_status} {machine}{rc}")
+    left = f"{CYAN}[{model}]{RESET} 📁 {dir_name} | 🌿 {branch} {git_status}"
 else:
-    print(f"{CYAN}[{model}]{RESET} 📁 {dir_name} {machine}{rc}")
+    left = f"{CYAN}[{model}]{RESET} 📁 {dir_name}"
+print(right_align(left, f"{machine}{rc}"))
 
 cost_fmt = f"${cost:.2f}"
 print(f"Context: {bar} {pct}% | {YELLOW}{cost_fmt}{RESET} | ⏱️ {mins}m {secs}s | 📊 {' '.join(parts)}")
