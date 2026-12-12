@@ -10,6 +10,9 @@ from pathlib import Path
 HOME = Path.home()
 DOTFILES = HOME / ".dotfiles"
 
+# Native Windows only gets the claude setup, run straight from this clone so a git pull updates it
+WINDOWS = platform.system() == "Windows"
+
 MIN_NVIM = (0, 12)
 
 # (command, what uses it, brew package, apt package)
@@ -78,12 +81,14 @@ def check_tools():
         sys.exit(1)
     print()
 
+# Claude Code on Windows runs these commands in Git Bash, so ~ is the Windows home,
+# but a .py or .sh file needs its interpreter named
 STATUSLINE_SETTING = {
     "type": "command",
-    "command": "~/.claude/statusline-command.py",
+    "command": "python ~/.dotfiles/claude/statusline-command.py" if WINDOWS else "~/.claude/statusline-command.py",
 }
 
-READY_SOUND = "~/.claude/hooks/ready-sound.sh"
+READY_SOUND = "sh ~/.dotfiles/claude/ready-sound.sh" if WINDOWS else "~/.claude/hooks/ready-sound.sh"
 TMUX_WAITING = "~/.claude/hooks/tmux-waiting.sh"
 NEEDS_INPUT = "permission_prompt|elicitation_dialog"
 
@@ -107,6 +112,10 @@ CLAUDE_HOOKS = [
     hook("SessionEnd", f"{TMUX_WAITING} clear"),
     hook("SessionStart", f"{TMUX_WAITING} clear"),
 ]
+
+# no tmux on Windows
+if WINDOWS:
+    CLAUDE_HOOKS = [(event, entry) for event, entry in CLAUDE_HOOKS if READY_SOUND in entry["hooks"][0]["command"]]
 
 # commands earlier versions of this script installed, removed from settings.json on the next run
 RETIRED_HOOK_COMMANDS = [
@@ -205,6 +214,10 @@ def configure_claude_settings():
 
 
 def main():
+    if WINDOWS:
+        configure_claude_settings()
+        return
+
     check_tools()
 
     source_from_rc(".zshrc")

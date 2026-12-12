@@ -3,7 +3,10 @@ import sys
 import json
 import subprocess
 from datetime import datetime
+from pathlib import Path
 
+# Windows pipes default to cp1252, which can't print the bar or the emoji
+sys.stdout.reconfigure(encoding="utf-8")
 
 data = json.load(sys.stdin)
 
@@ -36,7 +39,7 @@ bar = "█" * filled + "░" * empty
 mins = duration_ms // 60000
 secs = (duration_ms % 60000) // 1000
 
-dir_name = cwd.split("/")[-1] if cwd else ""
+dir_name = Path(cwd).name if cwd else ""
 
 # Git info
 branch = ""

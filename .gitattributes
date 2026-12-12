@@ -1,0 +1,3 @@
+# scripts keep LF on Windows too: Git Bash runs the claude hooks and breaks on CRLF
+*.sh text eol=lf
+*.py text eol=lf
