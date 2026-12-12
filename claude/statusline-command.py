@@ -26,13 +26,31 @@ YELLOW = "\033[33m"
 RED    = "\033[31m"
 RESET  = "\033[0m"
 
-# Machine badge: hostname and OS on a background colored per OS, so sessions on
+# Rounded ends: powerline half circles drawn in the box's color on the terminal background
+# (needs a Nerd Font, or a terminal that draws powerline glyphs itself: Windows Terminal, Ghostty)
+L_CAP, R_CAP = "", ""
+
+
+def fg(c):
+    return f"\033[38;5;{c}m"
+
+
+def bg(c):
+    return f"\033[48;5;{c}m"
+
+
+def pill(text, text_color, box_color):
+    return f"{fg(box_color)}{L_CAP}\033[1m{fg(text_color)}{bg(box_color)}{text}{RESET}{fg(box_color)}{R_CAP}{RESET}"
+
+
+# Machine badge: hostname and OS in a box colored per OS, so sessions on
 # different machines (Windows and its WSL share a hostname) can't be mixed up
+# (text color, box color) in the 256-color palette
 OS_BADGE = {
-    "windows": "\033[1;97;44m",  # white on blue
-    "wsl":     "\033[1;97;45m",  # white on magenta
-    "linux":   "\033[1;30;43m",  # black on yellow
-    "macos":   "\033[1;30;47m",  # black on white
+    "windows": (15, 25),   # white on blue
+    "wsl":     (15, 127),  # white on magenta
+    "linux":   (0, 178),   # black on yellow
+    "macos":   (0, 250),   # black on light grey
 }
 system = platform.system()
 if system == "Windows":
@@ -44,19 +62,23 @@ elif "microsoft" in platform.release().lower():
 else:
     os_name = system.lower()
 host = socket.gethostname().split(".")[0]
-machine = f"{OS_BADGE.get(os_name, OS_BADGE['linux'])} {host} · {os_name} {RESET}"
+machine = pill(f"{host} · {os_name}", *OS_BADGE.get(os_name, OS_BADGE["linux"]))
 
-# Pick bar color based on context usage
+# Context bar: a rounded track, filled in green / yellow / red by context usage
 if pct >= 90:
-    bar_color = RED
+    fill = 160
 elif pct >= 70:
-    bar_color = YELLOW
+    fill = 178
 else:
-    bar_color = GREEN
+    fill = 34
+TRACK = 238
 
-filled = pct // 10
+filled = min(pct // 10, 10)
 empty = 10 - filled
-bar = "█" * filled + "░" * empty
+left = fill if filled else TRACK
+right = fill if not empty else TRACK
+bar = (f"{fg(left)}{L_CAP}{bg(fill)}{' ' * filled}{bg(TRACK)}{' ' * empty}"
+       f"{RESET}{fg(right)}{R_CAP}{RESET}")
 
 mins = duration_ms // 60000
 secs = (duration_ms % 60000) // 1000
@@ -116,6 +138,6 @@ else:
     print(f"{CYAN}[{model}]{RESET} 📁 {dir_name} {machine}")
 
 cost_fmt = f"${cost:.2f}"
-print(f"Context: {bar_color}{bar}{RESET} {pct}% | {YELLOW}{cost_fmt}{RESET} | ⏱️ {mins}m {secs}s | 📊 {' '.join(parts)}")
+print(f"Context: {bar} {pct}% | {YELLOW}{cost_fmt}{RESET} | ⏱️ {mins}m {secs}s | 📊 {' '.join(parts)}")
 
 
