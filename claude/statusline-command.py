@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import sys
 import json
+import platform
+import socket
 import subprocess
 from datetime import datetime
 from pathlib import Path
@@ -23,6 +25,26 @@ GREEN  = "\033[32m"
 YELLOW = "\033[33m"
 RED    = "\033[31m"
 RESET  = "\033[0m"
+
+# Machine badge: hostname and OS on a background colored per OS, so sessions on
+# different machines (Windows and its WSL share a hostname) can't be mixed up
+OS_BADGE = {
+    "windows": "\033[1;97;44m",  # white on blue
+    "wsl":     "\033[1;97;45m",  # white on magenta
+    "linux":   "\033[1;30;43m",  # black on yellow
+    "macos":   "\033[1;30;47m",  # black on white
+}
+system = platform.system()
+if system == "Windows":
+    os_name = "windows"
+elif system == "Darwin":
+    os_name = "macos"
+elif "microsoft" in platform.release().lower():
+    os_name = "wsl"
+else:
+    os_name = system.lower()
+host = socket.gethostname().split(".")[0]
+machine = f"{OS_BADGE.get(os_name, OS_BADGE['linux'])} {host} · {os_name} {RESET}"
 
 # Pick bar color based on context usage
 if pct >= 90:
@@ -89,9 +111,9 @@ if week is not None:
 
 
 if branch:
-    print(f"{CYAN}[{model}]{RESET} 📁 {dir_name} | 🌿 {branch} {git_status}")
+    print(f"{CYAN}[{model}]{RESET} 📁 {dir_name} | 🌿 {branch} {git_status} {machine}")
 else:
-    print(f"{CYAN}[{model}]{RESET} 📁 {dir_name}")
+    print(f"{CYAN}[{model}]{RESET} 📁 {dir_name} {machine}")
 
 cost_fmt = f"${cost:.2f}"
 print(f"Context: {bar_color}{bar}{RESET} {pct}% | {YELLOW}{cost_fmt}{RESET} | ⏱️ {mins}m {secs}s | 📊 {' '.join(parts)}")
