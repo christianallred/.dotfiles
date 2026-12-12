@@ -64,6 +64,21 @@ else:
 host = socket.gethostname().split(".")[0]
 machine = pill(f"{host} · {os_name}", *OS_BADGE.get(os_name, OS_BADGE["linux"]))
 
+# Remote control badge: the status line input has no remote control field, but
+# while it is on, this session's ~/.claude/sessions/<pid>.json carries a
+# bridgeSessionId (undocumented, so this may break in a future version)
+rc = ""
+try:
+    sid = data.get("session_id")
+    for f in (Path.home() / ".claude" / "sessions").glob("*.json"):
+        info = json.loads(f.read_text())
+        if info.get("sessionId") == sid:
+            if info.get("bridgeSessionId"):
+                rc = " " + pill("📡 RC", 15, 28)  # white on green
+            break
+except Exception:
+    pass
+
 # Context bar: a rounded track, filled in green / yellow / red by context usage
 if pct >= 90:
     fill = 160
@@ -133,9 +148,9 @@ if week is not None:
 
 
 if branch:
-    print(f"{CYAN}[{model}]{RESET} 📁 {dir_name} | 🌿 {branch} {git_status} {machine}")
+    print(f"{CYAN}[{model}]{RESET} 📁 {dir_name} | 🌿 {branch} {git_status} {machine}{rc}")
 else:
-    print(f"{CYAN}[{model}]{RESET} 📁 {dir_name} {machine}")
+    print(f"{CYAN}[{model}]{RESET} 📁 {dir_name} {machine}{rc}")
 
 cost_fmt = f"${cost:.2f}"
 print(f"Context: {bar} {pct}% | {YELLOW}{cost_fmt}{RESET} | ⏱️ {mins}m {secs}s | 📊 {' '.join(parts)}")

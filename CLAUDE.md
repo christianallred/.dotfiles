@@ -52,7 +52,7 @@ AI integrations: **avante.nvim** (provider and model set in `nvim/lua/plugins/ai
 
 ## Claude Statusline
 
-`claude/statusline-command.py` is a custom Python script that formats Claude session info for the terminal statusline. It displays model, directory, git branch/status, context %, cost, duration, and rate limits with color coding.
+`claude/statusline-command.py` is a custom Python script that formats Claude session info for the terminal statusline. It displays model, directory, git branch/status, context %, cost, duration, and rate limits with color coding. A green `📡 RC` badge follows the machine badge while remote control is on: the status line input has no field for it, so the script finds this session's `~/.claude/sessions/<pid>.json` by `sessionId` and checks for a `bridgeSessionId` (undocumented, may change).
 
 ## Claude Ready Sound
 
