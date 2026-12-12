@@ -68,16 +68,17 @@ machine = pill(f"{host} · {os_name}", *OS_BADGE.get(os_name, OS_BADGE["linux"])
 # while it is on, this session's ~/.claude/sessions/<pid>.json carries a
 # bridgeSessionId (undocumented, so this may break in a future version)
 rc = ""
-try:
-    sid = data.get("session_id")
-    for f in (Path.home() / ".claude" / "sessions").glob("*.json"):
-        info = json.loads(f.read_text())
-        if info.get("sessionId") == sid:
-            if info.get("bridgeSessionId"):
-                rc = " " + pill("📡 RC", 15, 28)  # white on green
-            break
-except Exception:
-    pass
+sid = data.get("session_id")
+for f in (Path.home() / ".claude" / "sessions").glob("*.json"):
+    try:
+        # utf-8: Windows reads cp1252 by default and fails on emoji in session names
+        info = json.loads(f.read_text(encoding="utf-8"))
+    except Exception:
+        continue
+    if info.get("sessionId") == sid:
+        if info.get("bridgeSessionId"):
+            rc = " " + pill("📡 RC", 15, 28)  # white on green
+        break
 
 # Context bar: a rounded track, filled in green / yellow / red by context usage
 if pct >= 90:
