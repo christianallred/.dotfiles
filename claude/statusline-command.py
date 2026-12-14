@@ -184,9 +184,24 @@ week_obj = rate.get('seven_day', {})
 five_h = five_h_obj.get('used_percentage')
 week = week_obj.get('used_percentage')
 parts = []
+
+# Reset times in the machine's zone, except on UTC servers (evileeyore-server),
+# where they show in Mountain time. STATUSLINE_TZ overrides both.
+def reset_tz():
+    name = os.environ.get("STATUSLINE_TZ")
+    if not name and datetime.now().astimezone().tzname() == "UTC":
+        name = "America/Denver"
+    if not name:
+        return None
+    try:
+        from zoneinfo import ZoneInfo
+        return ZoneInfo(name)
+    except Exception:  # no tz database (e.g. Windows without tzdata)
+        return None
+
 if five_h is not None:
     reset_ts = five_h_obj.get('resets_at')
-    reset_str = f" (@{datetime.fromtimestamp(reset_ts).strftime('%H:%M')})" if reset_ts else ""
+    reset_str = f" (@{datetime.fromtimestamp(reset_ts, reset_tz()).strftime('%H:%M')})" if reset_ts else ""
     parts.append(f"5h: {five_h:.0f}%{reset_str}")
 if week is not None:
     parts.append(f"7d: {week:.0f}%")
