@@ -36,6 +36,15 @@ bar = "█" * filled + "░" * empty
 mins = duration_ms // 60000
 secs = (duration_ms % 60000) // 1000
 
+compactions = 0
+transcript = data.get("transcript_path")
+if transcript:
+    try:
+        with open(transcript, errors="ignore") as f:
+            compactions = sum(1 for line in f if '"subtype":"compact_boundary"' in line)
+    except OSError:
+        pass
+
 dir_name = cwd.split("/")[-1] if cwd else ""
 
 # Git info
@@ -91,6 +100,7 @@ else:
     print(f"{CYAN}[{model}]{RESET} 📁 {dir_name}")
 
 cost_fmt = f"${cost:.2f}"
-print(f"Context: {bar_color}{bar}{RESET} {pct}% | {YELLOW}{cost_fmt}{RESET} | ⏱️ {mins}m {secs}s | 📊 {' '.join(parts)}")
+compact_fmt = f" | 🗜️ {compactions}" if compactions else ""
+print(f"Context: {bar_color}{bar}{RESET} {pct}%{compact_fmt} | {YELLOW}{cost_fmt}{RESET} | ⏱️ {mins}m {secs}s | 📊 {' '.join(parts)}")
 
 
