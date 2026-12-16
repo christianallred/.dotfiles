@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
 import sys
 import json
+import os
+import platform
+import re
+import unicodedata
+import socket
 import subprocess
 from datetime import datetime
+from pathlib import Path
 
+# Windows pipes default to cp1252, which can't print the bar or the emoji
+sys.stdout.reconfigure(encoding="utf-8")
 
 data = json.load(sys.stdin)
 
@@ -21,17 +29,118 @@ YELLOW = "\033[33m"
 RED    = "\033[31m"
 RESET  = "\033[0m"
 
-# Pick bar color based on context usage
-if pct >= 90:
-    bar_color = RED
-elif pct >= 70:
-    bar_color = YELLOW
-else:
-    bar_color = GREEN
+# Rounded ends: powerline half circles drawn in the box's color on the terminal background
+# (needs a Nerd Font, or a terminal that draws powerline glyphs itself: Windows Terminal, Ghostty)
+L_CAP, R_CAP = "", ""
 
-filled = pct // 10
+
+def fg(c):
+    return f"\033[38;5;{c}m"
+
+
+def bg(c):
+    return f"\033[48;5;{c}m"
+
+
+# Right-aligning: Claude Code passes the window width in COLUMNS; inside tmux the
+# pane width is the fallback. Without either, the badges just follow the text.
+ANSI = re.compile(r"\033\[[0-9;]*m")
+
+
+def display_width(text):
+    width = 0
+    for ch in ANSI.sub("", text):
+        if ch == "\ufe0f":
+            width += 1  # emoji presentation: the previous symbol takes two columns
+        elif unicodedata.combining(ch) or ch == "\u200d":
+            continue
+        elif unicodedata.east_asian_width(ch) in ("W", "F"):
+            width += 2
+        else:
+            width += 1
+    return width
+
+
+def terminal_width():
+    cols = os.environ.get("COLUMNS", "")
+    if cols.isdigit():
+        return int(cols)
+    pane = os.environ.get("TMUX_PANE")
+    if pane:
+        try:
+            out = subprocess.run(["tmux", "display", "-p", "-t", pane, "#{pane_width}"],
+                                 capture_output=True, text=True, timeout=1).stdout.strip()
+            if out.isdigit():
+                return int(out)
+        except Exception:
+            pass
+    return 0
+
+
+RIGHT_MARGIN = 4  # Claude Code indents the status line 2 columns and keeps 2 free at the right
+
+
+def right_align(left, right):
+    gap = terminal_width() - RIGHT_MARGIN - display_width(left) - display_width(right)
+    return f"{left}{' ' * max(gap, 1)}{right}"
+
+
+def pill(text, text_color, box_color):
+    return f"{fg(box_color)}{L_CAP}\033[1m{fg(text_color)}{bg(box_color)}{text}{RESET}{fg(box_color)}{R_CAP}{RESET}"
+
+
+# Machine badge: hostname and OS in a box colored per OS, so sessions on
+# different machines (Windows and its WSL share a hostname) can't be mixed up
+# (text color, box color) in the 256-color palette
+OS_BADGE = {
+    "windows": (15, 25),   # white on blue
+    "wsl":     (15, 127),  # white on magenta
+    "linux":   (0, 178),   # black on yellow
+    "macos":   (0, 250),   # black on light grey
+}
+system = platform.system()
+if system == "Windows":
+    os_name = "windows"
+elif system == "Darwin":
+    os_name = "macos"
+elif "microsoft" in platform.release().lower():
+    os_name = "wsl"
+else:
+    os_name = system.lower()
+host = socket.gethostname().split(".")[0]
+machine = pill(f"{host} · {os_name}", *OS_BADGE.get(os_name, OS_BADGE["linux"]))
+
+# Remote control badge: the status line input has no remote control field, but
+# while it is on, this session's ~/.claude/sessions/<pid>.json carries a
+# bridgeSessionId (undocumented, so this may break in a future version)
+rc = ""
+sid = data.get("session_id")
+for f in (Path.home() / ".claude" / "sessions").glob("*.json"):
+    try:
+        # utf-8: Windows reads cp1252 by default and fails on emoji in session names
+        info = json.loads(f.read_text(encoding="utf-8"))
+    except Exception:
+        continue
+    if info.get("sessionId") == sid:
+        if info.get("bridgeSessionId"):
+            rc = " " + pill("📡 RC", 15, 28)  # white on green
+        break
+
+# Context bar: a rounded track, filled in green / yellow / red by context usage
+if pct >= 90:
+    fill = 160
+elif pct >= 70:
+    fill = 178
+else:
+    fill = 34
+TRACK = 238
+
+filled = min(pct // 10, 10)
 empty = 10 - filled
-bar = "█" * filled + "░" * empty
+left = fill if filled else TRACK
+right = fill if not empty else TRACK
+bar = (f"{fg(left)}{L_CAP}{bg(fill)}{' ' * filled}{bg(TRACK)}{' ' * empty}"
+       f"{RESET}{fg(right)}{R_CAP}{RESET}")
 
 mins = duration_ms // 60000
 secs = (duration_ms % 60000) // 1000
@@ -45,7 +154,7 @@ if transcript:
     except OSError:
         pass
 
-dir_name = cwd.split("/")[-1] if cwd else ""
+dir_name = Path(cwd).name if cwd else ""
 
 # Git info
 branch = ""
@@ -84,9 +193,24 @@ week_obj = rate.get('seven_day', {})
 five_h = five_h_obj.get('used_percentage')
 week = week_obj.get('used_percentage')
 parts = []
+
+# Reset times in the machine's zone, except on UTC servers (evileeyore-server),
+# where they show in Mountain time. STATUSLINE_TZ overrides both.
+def reset_tz():
+    name = os.environ.get("STATUSLINE_TZ")
+    if not name and datetime.now().astimezone().tzname() == "UTC":
+        name = "America/Denver"
+    if not name:
+        return None
+    try:
+        from zoneinfo import ZoneInfo
+        return ZoneInfo(name)
+    except Exception:  # no tz database (e.g. Windows without tzdata)
+        return None
+
 if five_h is not None:
     reset_ts = five_h_obj.get('resets_at')
-    reset_str = f" (@{datetime.fromtimestamp(reset_ts).strftime('%H:%M')})" if reset_ts else ""
+    reset_str = f" (@{datetime.fromtimestamp(reset_ts, reset_tz()).strftime('%H:%M')})" if reset_ts else ""
     parts.append(f"5h: {five_h:.0f}%{reset_str}")
 if week is not None:
     parts.append(f"7d: {week:.0f}%")
@@ -95,12 +219,13 @@ if week is not None:
 
 
 if branch:
-    print(f"{CYAN}[{model}]{RESET} 📁 {dir_name} | 🌿 {branch} {git_status}")
+    left = f"{CYAN}[{model}]{RESET} 📁 {dir_name} | 🌿 {branch} {git_status}"
 else:
-    print(f"{CYAN}[{model}]{RESET} 📁 {dir_name}")
+    left = f"{CYAN}[{model}]{RESET} 📁 {dir_name}"
+print(right_align(left, f"{machine}{rc}"))
 
 cost_fmt = f"${cost:.2f}"
 compact_fmt = f" | 🗜️ {compactions}" if compactions else ""
-print(f"Context: {bar_color}{bar}{RESET} {pct}%{compact_fmt} | {YELLOW}{cost_fmt}{RESET} | ⏱️ {mins}m {secs}s | 📊 {' '.join(parts)}")
+print(f"Context: {bar} {pct}%{compact_fmt} | {YELLOW}{cost_fmt}{RESET} | ⏱️ {mins}m {secs}s | 📊 {' '.join(parts)}")
 
 

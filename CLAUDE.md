@@ -12,6 +12,8 @@ Run from anywhere:
 
 This creates symlinks from `~/.dotfiles/` to the standard config locations. It does **not** use stow or chezmoi — all linking is done by hand in `install.py`. The exception is `~/.zshrc`: the script appends a `source ~/.dotfiles/.zshrc` line to it instead, so existing contents are preserved. Bash is not configured; zsh is the only supported shell. It also merges a `statusLine` entry and the hooks in `CLAUDE_HOOKS` into `~/.claude/settings.json` without touching other keys or existing hooks. Before linking anything it checks for the tools the setup depends on (`REQUIRED_TOOLS` / `OPTIONAL_TOOLS` at the top of `install.py`) and asks before continuing if required ones are missing — add new dependencies there.
 
+On native Windows (`py install.py` in a clone at `C:\Users\<you>\.dotfiles`) it only merges the Claude settings: the status line and the ready-sound hooks run straight from the clone through Git Bash (`python ~/.dotfiles/...`, `sh ~/.dotfiles/...`), so a `git pull` updates them; no links, no tmux hooks, no tool check. `.gitattributes` keeps `.sh` and `.py` files LF there.
+
 ## Git Workflow
 
 This is a personal repo with no PR process: commit directly to `main` and push. The branch, worktree, draft-PR and review-gate rules from the shared Tava guidance do not apply here.
@@ -50,7 +52,7 @@ AI integrations: **avante.nvim** (provider and model set in `nvim/lua/plugins/ai
 
 ## Claude Statusline
 
-`claude/statusline-command.py` is a custom Python script that formats Claude session info for the terminal statusline. It displays model, directory, git branch/status, context %, cost, duration, and rate limits with color coding.
+`claude/statusline-command.py` is a custom Python script that formats Claude session info for the terminal statusline. It displays model, directory, git branch/status, context %, cost, duration, and rate limits with color coding. The 5-hour reset time uses the machine's zone, except where that zone is UTC (the headless server), where it shows `America/Denver`; `STATUSLINE_TZ` overrides both. The machine badge and a green `📡 RC` badge (shown while remote control is on) sit at the right end of the first line: the script pads to the width in `COLUMNS` (tmux pane width as fallback) less 4 columns, since Claude Code indents the status line 2 and keeps 2 free; without a width they follow the text. The RC badge appears while remote control is on: the status line input has no field for it, so the script finds this session's `~/.claude/sessions/<pid>.json` by `sessionId` and checks for a `bridgeSessionId` (undocumented, may change).
 
 ## Claude Ready Sound
 

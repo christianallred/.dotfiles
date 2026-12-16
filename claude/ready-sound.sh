@@ -10,18 +10,26 @@ case "$1" in
   *) mac=Glass wsl="Windows Notify System Generic" fd=complete ;;
 esac
 
+# PlaySync because Play returns before the sound starts and powershell would exit
+play_windows() {
+  command -v powershell.exe >/dev/null 2>&1 &&
+    play powershell.exe -NoProfile -NonInteractive -Command \
+      "(New-Object Media.SoundPlayer 'C:\\Windows\\Media\\$wsl.wav').PlaySync()"
+}
+
 case "$(uname -s)" in
+  MINGW*|MSYS*)
+    # native Windows: Claude Code runs hooks in Git Bash
+    play_windows
+    ;;
   Darwin)
     sound="/System/Library/Sounds/$mac.aiff"
     command -v afplay >/dev/null 2>&1 && [ -f "$sound" ] && play afplay "$sound"
     ;;
   Linux)
     if [ -n "$WSL_DISTRO_NAME" ] || grep -qi microsoft /proc/version 2>/dev/null; then
-      # WSLg audio is unreliable, so play the sound on the Windows side; PlaySync
-      # because Play returns before the sound starts and powershell would exit
-      command -v powershell.exe >/dev/null 2>&1 &&
-        play powershell.exe -NoProfile -NonInteractive -Command \
-          "(New-Object Media.SoundPlayer 'C:\\Windows\\Media\\$wsl.wav').PlaySync()"
+      # WSLg audio is unreliable, so play the sound on the Windows side
+      play_windows
     else
       sound="/usr/share/sounds/freedesktop/stereo/$fd.oga"
       if [ -f "$sound" ] && command -v paplay >/dev/null 2>&1; then
