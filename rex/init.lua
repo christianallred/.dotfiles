@@ -123,8 +123,9 @@ local function session_items(ctx)
 end
 
 rex.action{
-  name = "project",
-  title = "New Session from ~/code…",
+  name = "allred_project",
+  category = "allred",
+  title = "allred: New Session from ~/code…",
   run = function()
     local open = {}
     for _, row in ipairs(session_rows()) do
@@ -155,8 +156,9 @@ rex.action{
 }
 
 rex.action{
-  name = "worktree_new",
-  title = "New Worktree…",
+  name = "allred_worktree_new",
+  category = "allred",
+  title = "allred: New Worktree…",
   run = function()
     local r = run({ scripts .. "/pick_project.sh", "--repos", "--list" })
     local items = {}
@@ -181,8 +183,9 @@ rex.action{
 }
 
 rex.action{
-  name = "worktree_clean",
-  title = "Remove Worktrees…",
+  name = "allred_worktree_clean",
+  category = "allred",
+  title = "allred: Remove Worktrees…",
   run = function()
     local r = run({ scripts .. "/wt_clean.sh", "--list" })
     local items, main_of = {}, {}
@@ -235,8 +238,9 @@ rex.action{
 }
 
 rex.action{
-  name = "switch_session",
-  title = "Switch Session…",
+  name = "allred_switch_session",
+  category = "allred",
+  title = "allred: Switch Session…",
   run = function(ctx)
     local id = rex.ui.pick{ title = "Switch session", items = session_items(ctx) }
     if id then
@@ -246,8 +250,9 @@ rex.action{
 }
 
 rex.action{
-  name = "close_sessions",
-  title = "Close Sessions…",
+  name = "allred_close_sessions",
+  category = "allred",
+  title = "allred: Close Sessions…",
   run = function(ctx)
     local chosen = rex.ui.pick{ title = "Close sessions", items = session_items(ctx), multiple = true }
     if not chosen or #chosen == 0 then
@@ -264,8 +269,9 @@ rex.action{
 }
 
 rex.action{
-  name = "session_heal",
-  title = "Heal Session (restore missing tabs)",
+  name = "allred_session_heal",
+  category = "allred",
+  title = "allred: Heal Session (restore missing tabs)",
   run = function(ctx)
     local dir
     for _, row in ipairs(session_rows()) do
@@ -286,8 +292,9 @@ rex.action{
 }
 
 rex.action{
-  name = "session_here",
-  title = "New Session Here",
+  name = "allred_session_here",
+  category = "allred",
+  title = "allred: New Session Here",
   run = function(ctx)
     local proc = rex.block.call("com.superlogical.terminal", "process", { block_id = ctx.block_id })
     local dir = proc and proc.foreground and proc.foreground.cwd
@@ -300,8 +307,9 @@ rex.action{
 }
 
 rex.action{
-  name = "next_waiting",
-  title = "Go to Session Waiting on Me",
+  name = "allred_next_waiting",
+  category = "allred",
+  title = "allred: Go to Session Waiting on Me",
   run = function(ctx)
     local r = rex_do("sessions.lua", "mode=next", "current=" .. (ctx.session_id or ""))
     local session, window = (r and r.stdout or ""):match("(%S+)%s+(%S+)")
@@ -313,11 +321,11 @@ rex.action{
   end,
 }
 
-rex.bind("shift+cmd+s", "switch_session")
-rex.bind("shift+cmd+h", "session_here")
-rex.bind("shift+cmd+j", "session_heal")
-rex.bind("shift+cmd+f", "project")
-rex.bind("shift+cmd+e", "close_sessions")
-rex.bind("shift+cmd+a", "next_waiting")
-rex.bind("shift+cmd+k", "worktree_new")
-rex.bind("shift+cmd+r", "worktree_clean")
+rex.bind("shift+cmd+s", "allred_switch_session")
+rex.bind("shift+cmd+h", "allred_session_here")
+rex.bind("shift+cmd+j", "allred_session_heal")
+rex.bind("shift+cmd+f", "allred_project")
+rex.bind("shift+cmd+e", "allred_close_sessions")
+rex.bind("shift+cmd+a", "allred_next_waiting")
+rex.bind("shift+cmd+k", "allred_worktree_new")
+rex.bind("shift+cmd+r", "allred_worktree_clean")
