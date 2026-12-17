@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import argparse
 import json
 import platform
 import re
@@ -15,33 +16,43 @@ WINDOWS = platform.system() == "Windows"
 
 MIN_NVIM = (0, 12)
 
-# (command, what uses it, brew package, apt package)
+# Pieces of the setup that can be installed on their own (see --only / --skip)
+COMPONENTS = {
+    "zsh": "source .zshrc and .zsh_alias from ~/.zshrc",
+    "nvim": "~/.config/nvim",
+    "tmux": ".tmux.conf, session scripts and the Claude waiting-flag hooks",
+    "lazygit": "~/.config/lazygit",
+    "ghostty": "~/.config/ghostty",
+    "claude": "statusline and ready-sound hooks in ~/.claude",
+}
+
+# (component, command, what uses it, brew package, apt package)
 REQUIRED_TOOLS = [
-    ("zsh", "shell config", "zsh", "zsh"),
-    ("git", "everything", "git", "git"),
-    ("nvim", "editor (0.12+ for nvim-treesitter main)", "neovim", None),
-    ("tmux", "tm / ta session scripts", "tmux", "tmux"),
-    ("lazygit", "lg alias, tmux session window", "lazygit", None),
-    ("fzf", "project and session pickers", "fzf", "fzf"),
-    ("yq", "wt post-create actions (mikefarah yq v4)", "yq", None),
-    ("tree-sitter", "builds nvim-treesitter parsers", "tree-sitter-cli", None),
-    ("cc", "C compiler for treesitter parsers", None, "build-essential"),
-    ("rg", "telescope live grep", "ripgrep", "ripgrep"),
+    ("zsh", "zsh", "shell config", "zsh", "zsh"),
+    ("zsh", "git", "everything", "git", "git"),
+    ("nvim", "nvim", "editor (0.12+ for nvim-treesitter main)", "neovim", None),
+    ("tmux", "tmux", "tm / ta session scripts", "tmux", "tmux"),
+    ("lazygit", "lazygit", "lg alias, tmux session window", "lazygit", None),
+    ("tmux", "fzf", "project and session pickers", "fzf", "fzf"),
+    ("tmux", "yq", "wt post-create actions (mikefarah yq v4)", "yq", None),
+    ("nvim", "tree-sitter", "builds nvim-treesitter parsers", "tree-sitter-cli", None),
+    ("nvim", "cc", "C compiler for treesitter parsers", None, "build-essential"),
+    ("nvim", "rg", "telescope live grep", "ripgrep", "ripgrep"),
 ]
 
 OPTIONAL_TOOLS = [
-    ("make", "avante.nvim build", None, "make"),
-    ("npm", "mcphub.nvim build", "node", None),
-    ("claude", "Claude Code, tmux session window", None, None),
-    ("spock", "tmux session window (go install github.com/tava-health/review-api/cmd/spock@latest)", None, None),
-    ("ghostty", "terminal config", "ghostty", None),
-    ("wakeonlan", "eup alias", "wakeonlan", "wakeonlan"),
+    ("nvim", "make", "avante.nvim build", None, "make"),
+    ("nvim", "npm", "mcphub.nvim build", "node", None),
+    ("tmux", "claude", "Claude Code, tmux session window", None, None),
+    ("tmux", "spock", "tmux session window (go install github.com/tava-health/review-api/cmd/spock@latest)", None, None),
+    ("ghostty", "ghostty", "terminal config", "ghostty", None),
+    ("zsh", "wakeonlan", "eup alias", "wakeonlan", "wakeonlan"),
 ]
 
 # Linux plays the claude ready sound with paplay; macOS uses afplay and WSL plays it on the Windows side
 if platform.system() == "Linux" and "microsoft" not in platform.release().lower():
     OPTIONAL_TOOLS.append(
-        ("paplay", "claude ready sound (also needs sound-theme-freedesktop)", None, "pulseaudio-utils")
+        ("claude", "paplay", "claude ready sound (also needs sound-theme-freedesktop)", None, "pulseaudio-utils")
     )
 
 
@@ -51,7 +62,7 @@ def nvim_too_old():
     return match and (int(match[1]), int(match[2])) < MIN_NVIM
 
 
-def describe(cmd, used_by, brew, apt):
+def describe(component, cmd, used_by, brew, apt):
     pkg = brew if platform.system() == "Darwin" else apt
     hint = ""
     if pkg:
@@ -59,10 +70,10 @@ def describe(cmd, used_by, brew, apt):
     return f"  - {cmd}: {used_by}{hint}"
 
 
-def check_tools():
-    missing = [t for t in REQUIRED_TOOLS if not shutil.which(t[0])]
-    missing_optional = [t for t in OPTIONAL_TOOLS if not shutil.which(t[0])]
-    old_nvim = shutil.which("nvim") and nvim_too_old()
+def check_tools(selected):
+    missing = [t for t in REQUIRED_TOOLS if t[0] in selected and not shutil.which(t[1])]
+    missing_optional = [t for t in OPTIONAL_TOOLS if t[0] in selected and not shutil.which(t[1])]
+    old_nvim = "nvim" in selected and shutil.which("nvim") and nvim_too_old()
 
     if not (missing or missing_optional or old_nvim):
         print("all tools found")
@@ -101,9 +112,12 @@ def hook(event, command, matcher=None):
 
 
 # (event, hook entry) merged into ~/.claude/settings.json without touching other hooks
-CLAUDE_HOOKS = [
+SOUND_HOOKS = [
     hook("Stop", f"{READY_SOUND} done"),
     hook("Notification", f"{READY_SOUND} blocked", NEEDS_INPUT),
+]
+
+TMUX_HOOKS = [
     hook("Stop", f"{TMUX_WAITING} done"),
     hook("Notification", f"{TMUX_WAITING} blocked", NEEDS_INPUT),
     hook("UserPromptSubmit", f"{TMUX_WAITING} clear"),
@@ -112,10 +126,6 @@ CLAUDE_HOOKS = [
     hook("SessionEnd", f"{TMUX_WAITING} clear"),
     hook("SessionStart", f"{TMUX_WAITING} clear"),
 ]
-
-# no tmux on Windows
-if WINDOWS:
-    CLAUDE_HOOKS = [(event, entry) for event, entry in CLAUDE_HOOKS if READY_SOUND in entry["hooks"][0]["command"]]
 
 # commands earlier versions of this script installed, removed from settings.json on the next run
 RETIRED_HOOK_COMMANDS = [
@@ -167,7 +177,7 @@ def merge_statusline(settings):
     return True
 
 
-def merge_hooks(settings):
+def merge_hooks(settings, wanted):
     hooks = settings.setdefault("hooks", {})
     changed = False
 
@@ -180,7 +190,7 @@ def merge_hooks(settings):
                 changed = True
         hooks[event] = [e for e in entries if e.get("hooks")]
 
-    for event, entry in CLAUDE_HOOKS:
+    for event, entry in wanted:
         command = entry["hooks"][0]["command"]
         entries = hooks.setdefault(event, [])
         if any(h.get("command") == command for e in entries for h in e.get("hooks", [])):
@@ -193,7 +203,7 @@ def merge_hooks(settings):
     return changed
 
 
-def configure_claude_settings():
+def configure_claude_settings(selected):
     settings_path = HOME / ".claude" / "settings.json"
 
     settings = {}
@@ -204,8 +214,13 @@ def configure_claude_settings():
             print(f"skipping claude settings ({settings_path} is not valid JSON: {e})")
             return
 
+    wanted = (SOUND_HOOKS if "claude" in selected else []) + (TMUX_HOOKS if "tmux" in selected and not WINDOWS else [])
+
     # list, not a generator: both merges must run
-    if not any([merge_statusline(settings), merge_hooks(settings)]):
+    changes = [merge_hooks(settings, wanted)]
+    if "claude" in selected:
+        changes.append(merge_statusline(settings))
+    if not any(changes):
         print("skipping claude settings (already configured)")
         return
 
@@ -213,36 +228,71 @@ def configure_claude_settings():
     settings_path.write_text(json.dumps(settings, indent=2) + "\n")
 
 
-def main():
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Link the dotfiles into place. Everything is installed unless --only or --skip say otherwise.",
+        epilog="components:\n" + "\n".join(f"  {k:8} {v}" for k, v in COMPONENTS.items()),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("--only", metavar="LIST", help="comma-separated components to install, nothing else")
+    parser.add_argument("--skip", metavar="LIST", help="comma-separated components to leave alone, e.g. nvim")
+    args = parser.parse_args()
+
+    def names(value):
+        chosen = [n for n in (value or "").split(",") if n]
+        unknown = [n for n in chosen if n not in COMPONENTS]
+        if unknown:
+            parser.error(f"unknown component(s): {', '.join(unknown)} (choose from {', '.join(COMPONENTS)})")
+        return chosen
+
+    only, skip = names(args.only), names(args.skip)
+    selected = set(only or COMPONENTS) - set(skip)
     if WINDOWS:
-        configure_claude_settings()
+        selected &= {"claude"}
+    return selected
+
+
+def main():
+    selected = parse_args()
+    if not selected:
+        print("nothing selected")
         return
 
-    check_tools()
+    if WINDOWS:
+        configure_claude_settings(selected)
+        return
 
-    source_from_rc(".zshrc")
+    check_tools(selected)
 
-    link("lazygit/", DOTFILES / "lazygit", HOME / ".config" / "lazygit")
-    link("ghostty/", DOTFILES / "ghostty", HOME / ".config" / "ghostty")
-    link("nvim/", DOTFILES / "nvim", HOME / ".config" / "nvim")
-    link(".tmux.conf", DOTFILES / ".tmux.conf", HOME / ".tmux.conf")
-    link(
-        "claude statusline",
-        DOTFILES / "claude" / "statusline-command.py",
-        HOME / ".claude" / "statusline-command.py",
-    )
-    link(
-        "claude ready sound hook",
-        DOTFILES / "claude" / "ready-sound.sh",
-        HOME / ".claude" / "hooks" / "ready-sound.sh",
-    )
-    link(
-        "claude tmux waiting hook",
-        DOTFILES / "claude" / "tmux-waiting.sh",
-        HOME / ".claude" / "hooks" / "tmux-waiting.sh",
-    )
+    if "zsh" in selected:
+        source_from_rc(".zshrc")
 
-    configure_claude_settings()
+    if "lazygit" in selected:
+        link("lazygit/", DOTFILES / "lazygit", HOME / ".config" / "lazygit")
+    if "ghostty" in selected:
+        link("ghostty/", DOTFILES / "ghostty", HOME / ".config" / "ghostty")
+    if "nvim" in selected:
+        link("nvim/", DOTFILES / "nvim", HOME / ".config" / "nvim")
+    if "tmux" in selected:
+        link(".tmux.conf", DOTFILES / ".tmux.conf", HOME / ".tmux.conf")
+        link(
+            "claude tmux waiting hook",
+            DOTFILES / "claude" / "tmux-waiting.sh",
+            HOME / ".claude" / "hooks" / "tmux-waiting.sh",
+        )
+    if "claude" in selected:
+        link(
+            "claude statusline",
+            DOTFILES / "claude" / "statusline-command.py",
+            HOME / ".claude" / "statusline-command.py",
+        )
+        link(
+            "claude ready sound hook",
+            DOTFILES / "claude" / "ready-sound.sh",
+            HOME / ".claude" / "hooks" / "ready-sound.sh",
+        )
+
+    configure_claude_settings(selected)
 
 
 if __name__ == "__main__":

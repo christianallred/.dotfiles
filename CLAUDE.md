@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Installation
 
-Run from anywhere:
+Run from anywhere (`--only a,b` / `--skip a,b` pick components: zsh, nvim, tmux, lazygit, ghostty, claude; tools are tied to a component in `REQUIRED_TOOLS` / `OPTIONAL_TOOLS`):
 
 ```bash
 ~/.dotfiles/install.py
