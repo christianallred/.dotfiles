@@ -5,8 +5,14 @@
 # happen in the popup; the removal runs in the tmux server (--run) and reports in
 # status-right when it finishes. A client sitting in a session that is going away
 # is moved to its previous session first.
+#
+# Non-interactive modes: --list prints "label<TAB>path<TAB>main" per worktree;
+# --remove PATH MAIN [--force] removes one and kills its sessions (tmux and Rex).
 
 cd "$HOME" || exit 1
+
+# shellcheck source=/dev/null
+source ~/.dotfiles/scripts/rex_bin.sh
 
 list_worktrees() {
     local git_dir main key value
@@ -25,21 +31,34 @@ sessions_in() {
         awk -F'\t' -v p="$1" '$1 == p || index($1, p "/") == 1 { print $2 }'
 }
 
+# Kill the tmux sessions opened in a worktree and its Rex session
+kill_sessions() {
+    local s
+    while IFS= read -r s; do
+        [[ -n $s ]] && tmux kill-session -t "=$s"
+    done < <(sessions_in "$1")
+    "$REX" kill "$(session_label "$1")" > /dev/null 2>&1
+}
+
+# Remove one worktree and any now-empty parent dirs under ~/code/worktrees. Output goes to $log.
+remove_worktree() {
+    local path=$1 main=$2 force=$3 dir
+    kill_sessions "$path"
+    git -C "$main" worktree remove $force "$path" >> "$log" 2>&1 || return 1
+    dir=${path%/*}
+    while [[ $dir == "$HOME/code/worktrees/"* ]] && rmdir "$dir" 2>/dev/null; do dir=${dir%/*}; done
+}
+
 # Remove the worktrees listed in the jobs file (label, path, main, force per line).
 # Inside tmux the result shows in status-right for 5 seconds (@wt_clean_msg);
 # git's output for a failed removal stays in $log.
 log=/tmp/wt_clean.log
 run() {
-    local jobs=$1 label path main force s dir removed=0 failed=0 msg
+    local jobs=$1 label path main force removed=0 failed=0 msg
     : > "$log"
     while IFS=$'\t' read -r label path main force; do
-        while IFS= read -r s; do
-            [[ -n $s ]] && tmux kill-session -t "=$s"
-        done < <(sessions_in "$path")
-        if git -C "$main" worktree remove $force "$path" >> "$log" 2>&1; then
+        if remove_worktree "$path" "$main" "$force"; then
             removed=$((removed + 1))
-            dir=${path%/*}
-            while [[ $dir == "$HOME/code/worktrees/"* ]] && rmdir "$dir" 2>/dev/null; do dir=${dir%/*}; done
         else
             echo "failed to remove $label" >> "$log"
             failed=$((failed + 1))
@@ -67,6 +86,21 @@ if [[ $1 == --run ]]; then
     run "$2" > /dev/null 2>&1
     exit
 fi
+
+# Non-interactive modes, used by the Rex actions in rex/init.lua
+case $1 in
+    --list)
+        list_worktrees
+        exit
+        ;;
+    --remove)
+        : > "$log"
+        remove_worktree "$2" "$3" "$4"
+        status=$?
+        ((status)) && cat "$log" >&2
+        exit $status
+        ;;
+esac
 
 selected=$(list_worktrees | fzf --multi --reverse --info=inline-right \
     --delimiter='\t' --with-nth=1 --prompt='remove> ' \

@@ -84,3 +84,27 @@ Claude Code hooks (installed by `install.py`) call `claude/tmux-waiting.sh` to m
 - `clear`: you sent a prompt, or the session started or ended.
 
 The script sets `@claude_waiting` on the tmux session that owns `$TMUX_PANE`, plus `@claude_waiting_since` and `@claude_waiting_pane`, which record when the session started waiting and which pane. Flagged sessions show in `status-right` and in the `prefix s` list. `prefix a` runs `claude/tmux-next-ready.sh`, which switches to the pane with the oldest `@claude_waiting_since` outside the current session. Outside tmux the script does nothing. Sound notifications are separate; see `claude/ready-sound.sh`.
+
+## Rex
+
+[Rex](https://www.superlogical.com/rex/docs) can replace tmux. The tmux setup above still works as before in Ghostty or anywhere else; `install.py --only rex` adds the Rex side. Sessions are projects or worktrees, tabs are their tools, as in tmux.
+
+| Key | Does |
+|-----|------|
+| `Cmd-1`…`Cmd-9` | Go to tab 1–9 (claude, nvim, lazygit, terminal, setup) |
+| `Cmd-K` | Switch session (Rex default) |
+| `Ctrl-Cmd-O` | Open a project: pick one and open its session |
+| `Ctrl-Cmd-N` | New worktree: pick a repo, name it, open its session with a `setup` tab running the `wt.yml` actions |
+| `Ctrl-Cmd-D` | Remove worktrees, killing their sessions |
+
+Rex's own defaults cover splits and panes (`Cmd-D` split right, `Shift-Cmd-D` split down). These actions live in `rex/init.lua` (linked to `~/.config/rex`) and call the same scripts as the tmux flow:
+
+- `scripts/rex_session.sh [--setup] [--select] [dir]` finds the session whose label is the project path with `$HOME/` stripped, or creates it with `rex new` and `rex window new`, and prints its session ID.
+- `scripts/wt.sh --create SRC BRANCH` and `--actions WT_PATH` split worktree creation from the `wt.yml` setup, so the setup runs visibly in a Rex tab. Without a flag it behaves as before; inside Rex (`REX_BLOCK` set, not in tmux) it ends by opening a Rex session instead of a tmux one.
+- `scripts/wt_clean.sh --list` and `--remove PATH MAIN [--force]` do the removing for the Rex picker and also kill the Rex session.
+- `scripts/pick_project.sh --list` prints the candidates instead of opening fzf.
+- The `tm`, `tmx`, `wt` and `wtc` shell commands pick the Rex or the tmux flow from the environment.
+
+Claude's state shows in Rex through the Program Status Protocol: `claude/rex-status.sh`, run by Claude Code hooks that `install.py --only rex` adds, marks the session in `Cmd-K` and the tab as working, blocked or done. It does nothing outside Rex or inside tmux, where `tmux-waiting.sh` does the job.
+
+On a remote Linux server, install the Rex server there with `rex server install ssh://HOST`. The tab and session actions in `init.lua` run on the Mac, so use `tm` and `wt` from a shell tab on the server for server projects.

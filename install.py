@@ -23,7 +23,7 @@ COMPONENTS = {
     "tmux": ".tmux.conf, session scripts and the Claude waiting-flag hooks",
     "lazygit": "~/.config/lazygit",
     "ghostty": "~/.config/ghostty",
-    "rex": "~/.config/rex (Cmd+1..8 reach tmux windows)",
+    "rex": "~/.config/rex (session/worktree actions, tab keys) and the Claude status hooks for Rex",
     "claude": "statusline and ready-sound hooks in ~/.claude",
 }
 
@@ -36,6 +36,8 @@ REQUIRED_TOOLS = [
     ("lazygit", "lazygit", "lg alias, tmux session window", "lazygit", None),
     ("tmux", "fzf", "project and session pickers", "fzf", "fzf"),
     ("tmux", "yq", "wt post-create actions (mikefarah yq v4)", "yq", None),
+    ("rex", "yq", "rex_session.sh and wt post-create actions (mikefarah yq v4)", "yq", None),
+    ("rex", "fzf", "project picker when run from a shell", "fzf", "fzf"),
     ("nvim", "tree-sitter", "builds nvim-treesitter parsers", "tree-sitter-cli", None),
     ("nvim", "cc", "C compiler for treesitter parsers", None, "build-essential"),
     ("nvim", "rg", "telescope live grep", "ripgrep", "ripgrep"),
@@ -102,6 +104,7 @@ STATUSLINE_SETTING = {
 
 READY_SOUND = "sh ~/.dotfiles/claude/ready-sound.sh" if WINDOWS else "~/.claude/hooks/ready-sound.sh"
 TMUX_WAITING = "~/.claude/hooks/tmux-waiting.sh"
+REX_STATUS = "~/.claude/hooks/rex-status.sh"
 NEEDS_INPUT = "permission_prompt|elicitation_dialog"
 
 
@@ -116,6 +119,15 @@ def hook(event, command, matcher=None):
 SOUND_HOOKS = [
     hook("Stop", f"{READY_SOUND} done"),
     hook("Notification", f"{READY_SOUND} blocked", NEEDS_INPUT),
+]
+
+REX_HOOKS = [
+    hook("Stop", f"{REX_STATUS} done"),
+    hook("Notification", f"{REX_STATUS} blocked permission", "permission_prompt"),
+    hook("Notification", f"{REX_STATUS} blocked question", "elicitation_dialog"),
+    hook("UserPromptSubmit", f"{REX_STATUS} working"),
+    hook("PostToolUse", f"{REX_STATUS} working"),
+    hook("SessionEnd", f"{REX_STATUS} clear"),
 ]
 
 TMUX_HOOKS = [
@@ -215,7 +227,11 @@ def configure_claude_settings(selected):
             print(f"skipping claude settings ({settings_path} is not valid JSON: {e})")
             return
 
-    wanted = (SOUND_HOOKS if "claude" in selected else []) + (TMUX_HOOKS if "tmux" in selected and not WINDOWS else [])
+    wanted = (
+        (SOUND_HOOKS if "claude" in selected else [])
+        + (TMUX_HOOKS if "tmux" in selected and not WINDOWS else [])
+        + (REX_HOOKS if "rex" in selected and not WINDOWS else [])
+    )
 
     # list, not a generator: both merges must run
     changes = [merge_hooks(settings, wanted)]
@@ -274,6 +290,11 @@ def main():
         link("ghostty/", DOTFILES / "ghostty", HOME / ".config" / "ghostty")
     if "rex" in selected:
         link("rex/", DOTFILES / "rex", HOME / ".config" / "rex")
+        link(
+            "claude rex status hook",
+            DOTFILES / "claude" / "rex-status.sh",
+            HOME / ".claude" / "hooks" / "rex-status.sh",
+        )
     if "nvim" in selected:
         link("nvim/", DOTFILES / "nvim", HOME / ".config" / "nvim")
     if "tmux" in selected:
@@ -295,7 +316,7 @@ def main():
             HOME / ".claude" / "hooks" / "ready-sound.sh",
         )
 
-    if selected & {"claude", "tmux"}:
+    if selected & {"claude", "tmux", "rex"}:
         configure_claude_settings(selected)
 
 
