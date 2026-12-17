@@ -175,12 +175,30 @@ local function session_items(ctx)
   return items
 end
 
+local function close_sessions(ctx)
+  local chosen = rex.ui.pick{ title = "Close sessions", items = session_items(ctx), multiple = true }
+  if not chosen or #chosen == 0 then
+    return
+  end
+  local answer = rex.ui.pick{
+    title = "Close " .. #chosen .. (#chosen == 1 and " session" or " sessions") .. " and everything running in them?",
+    items = { { id = "yes", title = "Yes, close" }, { id = "no", title = "Cancel" } },
+  }
+  if answer == "yes" then
+    sh("rex_kill.sh", (table.unpack or unpack)(chosen))
+  end
+end
+
 rex.action{
   name = "switch_session",
   title = "Switch Session…",
   run = function(ctx)
-    local id = rex.ui.pick{ title = "Switch session", items = session_items(ctx) }
-    if id then
+    local items = session_items(ctx)
+    items[#items + 1] = { id = "close_sessions", title = "Close sessions…", icon = "gear" }
+    local id = rex.ui.pick{ title = "Switch session", items = items }
+    if id == "close_sessions" then
+      close_sessions(ctx)
+    elseif id then
       rex.client.queue("session.select", { session_id = id })
     end
   end,
@@ -189,20 +207,7 @@ rex.action{
 rex.action{
   name = "close_sessions",
   title = "Close Sessions…",
-  run = function(ctx)
-    local items = session_items(ctx)
-    local chosen = rex.ui.pick{ title = "Close sessions", items = items, multiple = true }
-    if not chosen or #chosen == 0 then
-      return
-    end
-    local answer = rex.ui.pick{
-      title = "Close " .. #chosen .. (#chosen == 1 and " session" or " sessions") .. " and everything running in them?",
-      items = { { id = "yes", title = "Yes, close" }, { id = "no", title = "Cancel" } },
-    }
-    if answer == "yes" then
-      sh("rex_kill.sh", (table.unpack or unpack)(chosen))
-    end
-  end,
+  run = close_sessions,
 }
 
 rex.action{
