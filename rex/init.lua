@@ -107,7 +107,8 @@ rex.action{
     for _, line in ipairs(lines(r and r.stdout or "")) do
       local label, path, main = line:match("^([^\t]*)\t([^\t]*)\t([^\t]*)$")
       if path then
-        items[#items + 1] = { id = path, title = label }
+        local name = path:sub(#home + 1):gsub("^/code/", ""):gsub("^worktrees/", "⎇ ")
+        items[#items + 1] = { id = path, title = name }
         main_of[path] = main
       end
     end
