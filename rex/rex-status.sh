@@ -12,5 +12,5 @@ case "$1" in
   *) exit 0 ;;
 esac
 
-printf '\033]7501;%s\033\\' "$body" > /dev/tty 2>/dev/null
+printf '\033]7501;%s\033\\' "$body" 2>/dev/null > /dev/tty
 exit 0
