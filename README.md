@@ -93,6 +93,7 @@ The script sets `@claude_waiting` on the tmux session that owns `$TMUX_PANE`, pl
 |-----|------|
 | `Cmd-1`…`Cmd-9` | Go to tab 1–9 (claude, nvim, lazygit, terminal, setup) |
 | `Cmd-K`, `Shift-Cmd-S` | Switch session: our own list with each session's tab count and Claude status (`● blocked`, `● done`) |
+| `Shift-Cmd-E` | Close sessions: mark several with the list, confirm, and Rex kills them and everything running in them |
 | `Shift-Cmd-H` | New session here: open the session for the focused pane's directory, with the four default tabs |
 | `Shift-Cmd-F` | New session from a `~/code` project (opens it if it already exists) |
 | `Shift-Cmd-A` | Jump to the session that has waited longest on Claude (done or blocked), like tmux's `prefix a` |

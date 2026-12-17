@@ -152,29 +152,52 @@ rex.action{
   end,
 }
 
+local function session_items(ctx)
+  local r = sh("rex_sessions.sh")
+  local items = {}
+  for _, line in ipairs(lines(r and r.stdout or "")) do
+    local id, label, tabs, status = line:match("^([^\t]*)\t([^\t]*)\t([^\t]*)\t?([^\t]*)$")
+    if id then
+      local name = label:gsub("^code/", ""):gsub("^worktrees/", "⎇ ")
+      local detail = tabs .. (tabs == "1" and " tab" or " tabs")
+      if status ~= "" then
+        detail = "● " .. status .. "  " .. detail
+      end
+      if id == ctx.session_id then
+        detail = detail .. "  (here)"
+      end
+      items[#items + 1] = { id = id, title = name, detail = detail }
+    end
+  end
+  return items
+end
+
 rex.action{
   name = "switch_session",
   title = "Switch Session…",
   run = function(ctx)
-    local r = sh("rex_sessions.sh")
-    local items = {}
-    for _, line in ipairs(lines(r and r.stdout or "")) do
-      local id, label, tabs, status = line:match("^([^\t]*)\t([^\t]*)\t([^\t]*)\t?([^\t]*)$")
-      if id then
-        local name = label:gsub("^code/", ""):gsub("^worktrees/", "⎇ ")
-        local detail = tabs .. (tabs == "1" and " tab" or " tabs")
-        if status ~= "" then
-          detail = "● " .. status .. "  " .. detail
-        end
-        if id == ctx.session_id then
-          detail = detail .. "  (here)"
-        end
-        items[#items + 1] = { id = id, title = name, detail = detail }
-      end
-    end
-    local id = rex.ui.pick{ title = "Switch session", items = items }
+    local id = rex.ui.pick{ title = "Switch session", items = session_items(ctx) }
     if id then
       rex.client.queue("session.select", { session_id = id })
+    end
+  end,
+}
+
+rex.action{
+  name = "close_sessions",
+  title = "Close Sessions…",
+  run = function(ctx)
+    local items = session_items(ctx)
+    local chosen = rex.ui.pick{ title = "Close sessions", items = items, multiple = true }
+    if not chosen or #chosen == 0 then
+      return
+    end
+    local answer = rex.ui.pick{
+      title = "Close " .. #chosen .. (#chosen == 1 and " session" or " sessions") .. " and everything running in them?",
+      items = { { id = "yes", title = "Yes, close" }, { id = "no", title = "Cancel" } },
+    }
+    if answer == "yes" then
+      sh("rex_kill.sh", (table.unpack or unpack)(chosen))
     end
   end,
 }
@@ -211,6 +234,7 @@ rex.bind("cmd+k", "switch_session")
 rex.bind("shift+cmd+s", "switch_session")
 rex.bind("shift+cmd+h", "session_here")
 rex.bind("shift+cmd+f", "project")
+rex.bind("shift+cmd+e", "close_sessions")
 rex.bind("shift+cmd+a", "next_waiting")
 rex.bind("shift+cmd+k", "worktree_new")
 rex.bind("shift+cmd+r", "worktree_clean")

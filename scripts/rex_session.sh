@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 
 # Open or create the Rex session for a project/worktree dir and print its session ID.
-# A new session gets four tabs: claude, nvim, lazygit, terminal.
+# A new session gets four tabs: claude, nvim, lazygit, terminal. A tool that exits leaves a shell
+# in its tab, as tmux did, instead of closing the tab.
 # --setup adds a focused "setup" tab that runs the repo's wt.yml actions (for a new worktree).
 # --select shows the session in the Rex app (needs Remote Control); without a dir, pick one first.
 
@@ -31,10 +32,10 @@ label=$(session_label "$dir")
 id=$("$REX" ls --json | L=$label yq -p=json '.sessions[] | select(.label == strenv(L)) | .session_id' | head -n 1)
 
 if [[ -z $id ]]; then
-    id=$("$REX" new "$label" -c "$dir" --window claude --json -- claude | yq -p=json '.session_id') || exit 1
-    "$REX" window new nvim -s "$id" -c "$dir" --focus=false -- nvim . > /dev/null
+    id=$("$REX" new "$label" -c "$dir" --window claude --json -- sh -c 'claude; exec zsh -l' | yq -p=json '.session_id') || exit 1
+    "$REX" window new nvim -s "$id" -c "$dir" --focus=false -- sh -c 'nvim .; exec zsh -l' > /dev/null
     "$REX" window new lazygit -s "$id" -c "$dir" --focus=false \
-        --env "LG_CONFIG_FILE=$HOME/.config/lazygit/config.yml" -- lazygit > /dev/null
+        --env "LG_CONFIG_FILE=$HOME/.config/lazygit/config.yml" -- sh -c 'lazygit; exec zsh -l' > /dev/null
     "$REX" window new terminal -s "$id" -c "$dir" --focus=false > /dev/null
     ((setup)) && "$REX" window new setup -s "$id" -c "$dir" --keep-open -- "$scripts/wt.sh" --actions "$dir" > /dev/null
 fi
