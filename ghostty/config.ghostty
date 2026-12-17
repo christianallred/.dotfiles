@@ -21,10 +21,14 @@ keybind = super+digit_6=text:\x1b6
 keybind = super+digit_7=text:\x1b7
 keybind = super+digit_8=text:\x1b8
 
-# Cmd+Shift+S/F/A/K/R reach tmux as Alt+Shift+<letter>, the same keys Rex uses for
-# session switch, new session, next waiting, new worktree and remove worktrees.
+# Cmd+Shift+S/F/A/K/R/H/J/E reach tmux as Alt+Shift+<letter>, the same keys Rex uses for
+# session switch, new session, next waiting, new worktree, remove worktrees,
+# new session here, heal session and close sessions. (Cmd+Shift+J replaces Ghostty's write_screen_file.)
 keybind = super+shift+s=text:\x1bS
 keybind = super+shift+f=text:\x1bF
 keybind = super+shift+a=text:\x1bA
 keybind = super+shift+k=text:\x1bK
 keybind = super+shift+r=text:\x1bR
+keybind = super+shift+h=text:\x1bH
+keybind = super+shift+j=text:\x1bJ
+keybind = super+shift+e=text:\x1bE

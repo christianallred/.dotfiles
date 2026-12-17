@@ -42,6 +42,9 @@ The session name is the project path with `$HOME/` stripped (`:`, `.` and `?` be
 | `prefix r` | Reload `.tmux.conf` |
 | `Cmd-1`…`Cmd-8` | Jump to window 1–8 (Ghostty sends `M-<digit>`) |
 | `Cmd-Shift-S` / `F` / `A` / `K` / `R` | Same as `prefix s` / `f` / `a` / `N` / `D`, so tmux in Ghostty uses the Rex keys (Ghostty sends `M-S`, `M-F`, `M-A`, `M-K`, `M-R`). The prefix keys stay for tmux inside a Rex tab, where Rex takes the Cmd keys. |
+| `Cmd-Shift-H` / `prefix H` | New session for this pane's directory, with the four default windows (`tmux_session.sh`) |
+| `Cmd-Shift-J` / `prefix J` | Heal the session: add back missing claude, nvim, lazygit and terminal windows (`scripts/tmux_heal.sh`) |
+| `Cmd-Shift-E` / `prefix E` | Close sessions: mark several, confirm, kill (`scripts/tmux_close.sh`) |
 
 ### Shell commands
 
