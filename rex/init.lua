@@ -1,10 +1,11 @@
--- Rex setup: Cmd+1..9 switch tabs, Cmd+K switches sessions (Rex defaults, bound here so they stay put).
--- A session is a project or worktree, a tab is one of its tools. The project and worktree flows
--- are the Rex counterparts of tmux's prefix+f, prefix+N and prefix+D and run scripts/*.sh.
+-- Rex setup: Cmd+1..9 switch tabs (Rex default, bound here so it stays put) and Cmd+Shift+<letter>
+-- opens the project, worktree and session flows. A session is a project or worktree, a tab is one
+-- of its tools. Everything a key press waits on goes through `rex do` scripts or small shell
+-- scripts that finish in well under 100ms; only creating and removing worktrees take longer.
 
 local home = os.getenv("HOME")
 local scripts = home .. "/.dotfiles/scripts"
-local rex_scripts = home .. "/.dotfiles/rex"
+local rex_dir = home .. "/.dotfiles/rex"
 
 for i = 1, 9 do
   rex.bind("cmd+" .. i, "client.tab.goto", { index = i })
@@ -25,9 +26,20 @@ local function lines(text)
   return out
 end
 
--- Scripts run through a login zsh so they see the same PATH as a terminal (git, yq, nvm, claude)
-local function sh(script, ...)
-  local argv = { "zsh", "-lc", 'exec "$0" "$@"', (script:match("^rex_") and rex_scripts or scripts) .. "/" .. script }
+local function exists(path)
+  local f = io.open(path, "r")
+  if f then
+    f:close()
+  end
+  return f ~= nil
+end
+
+-- Rex.app doesn't put the CLI on PATH, so use the copy in the bundle when it is there
+local bundled = "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
+local rex_cli = exists(bundled) and bundled or "rex"
+
+-- Run a command directly, skipping nil arguments
+local function run(argv, ...)
   for i = 1, select("#", ...) do
     local arg = select(i, ...)
     if arg ~= nil then
@@ -37,12 +49,35 @@ local function sh(script, ...)
   return rex.exec(argv, { timeout = 120 })
 end
 
+-- Run a Lua script from rex/ with `rex do`
+local function rex_do(script, ...)
+  return run({ rex_cli, "do", rex_dir .. "/" .. script }, ...)
+end
+
+-- Run a script through a login zsh so it sees the same PATH as a terminal (git, nvm, pnpm)
+local function sh(script, ...)
+  return run({ "zsh", "-lc", 'exec "$0" "$@"', scripts .. "/" .. script }, ...)
+end
+
 local function say(message)
   rex.ui.pick{ title = message, items = { "OK" } }
 end
 
+-- Same name as session_label in rex_bin.sh: the path with $HOME stripped, ":.?" as "_"
+local function session_label(dir)
+  local label = dir:sub(1, #home + 1) == home .. "/" and dir:sub(#home + 2) or dir
+  return (label:gsub("[:.?]", "_"))
+end
+
 local function open_session(dir, with_setup)
-  local r, err = sh("rex_session.sh", with_setup and "--setup" or nil, dir)
+  local r, err = rex_do(
+    "session.lua",
+    "mode=open",
+    "label=" .. session_label(dir),
+    "dir=" .. dir,
+    with_setup and "setup=1" or nil,
+    "wt=" .. scripts .. "/wt.sh"
+  )
   if not r or not r.ok then
     say("Couldn't open " .. tilde(dir) .. ": " .. ((r and r.stderr) or err or "unknown error"))
     return
@@ -50,13 +85,39 @@ local function open_session(dir, with_setup)
   rex.client.queue("session.select", { session_id = r.stdout:match("%S+") })
 end
 
-local function path_items(flag)
-  local r = sh("pick_project.sh", flag or "--list", flag and "--list" or nil)
-  local items = {}
-  for _, path in ipairs(lines(r and r.stdout or "")) do
-    if path ~= home .. "/code/worktrees" then
-      items[#items + 1] = { id = path, title = tilde(path) }
+-- "⎇ name" and a branch icon for worktrees, a folder icon for everything else
+local function mark(name, worktree)
+  if worktree then
+    return "⎇ " .. name, "branch"
+  end
+  return name, "folder"
+end
+
+local function session_rows()
+  local r = rex_do("sessions.lua", "mode=list")
+  local rows = {}
+  for _, line in ipairs(lines(r and r.stdout or "")) do
+    local id, label, tabs, status, worktree = line:match("^([^\t]*)\t([^\t]*)\t([^\t]*)\t([^\t]*)\t([^\t]*)$")
+    if id then
+      rows[#rows + 1] = { id = id, label = label, tabs = tabs, status = status, worktree = worktree == "1" }
     end
+  end
+  return rows
+end
+
+local function session_items(ctx)
+  local items = {}
+  for _, row in ipairs(session_rows()) do
+    local name = row.label:gsub("^code/", ""):gsub("^worktrees/", "")
+    local title, icon = mark(name, row.worktree)
+    local detail = row.tabs .. (row.tabs == "1" and " tab" or " tabs")
+    if row.status ~= "" then
+      detail = (row.status == "blocked" and "🔴" or "🟡") .. "  " .. detail
+    end
+    if row.id == ctx.session_id then
+      detail = detail .. "  (here)"
+    end
+    items[#items + 1] = { id = row.id, title = title, detail = detail, icon = icon }
   end
   return items
 end
@@ -65,12 +126,27 @@ rex.action{
   name = "project",
   title = "New Session from ~/code…",
   run = function()
+    local open = {}
+    for _, row in ipairs(session_rows()) do
+      open[row.label] = true
+    end
+
+    local r = run({ scripts .. "/pick_project.sh", "--marked" })
     local items = {}
-    for _, item in ipairs(path_items()) do
-      if item.id:match("^" .. home:gsub("%p", "%%%0") .. "/code/[^/]+$") then
-        items[#items + 1] = item
+    for _, line in ipairs(lines(r and r.stdout or "")) do
+      local kind, path = line:match("^(.)\t(.*)$")
+      if path and path ~= home .. "/code/worktrees" then
+        local name = path:sub(#home + 7):gsub("^worktrees/", "")
+        local title, icon = mark(name, kind == "w")
+        items[#items + 1] = {
+          id = path,
+          title = title,
+          icon = icon,
+          detail = open[session_label(path)] and "open" or nil,
+        }
       end
     end
+
     local dir = rex.ui.pick{ title = "New session from ~/code", items = items }
     if dir then
       open_session(dir)
@@ -82,7 +158,12 @@ rex.action{
   name = "worktree_new",
   title = "New Worktree…",
   run = function()
-    local src = rex.ui.pick{ title = "New worktree: pick a repo", items = path_items("--repos") }
+    local r = run({ scripts .. "/pick_project.sh", "--repos", "--list" })
+    local items = {}
+    for _, path in ipairs(lines(r and r.stdout or "")) do
+      items[#items + 1] = { id = path, title = path:sub(#home + 7), icon = "folder" }
+    end
+    local src = rex.ui.pick{ title = "New worktree: pick a repo", items = items }
     if not src then
       return
     end
@@ -90,12 +171,12 @@ rex.action{
     if not branch or branch == "" then
       return
     end
-    local r, err = sh("wt.sh", "--create", src, branch)
-    if not r or not r.ok then
-      say("Couldn't create the worktree: " .. ((r and r.stderr) or err or "unknown error"))
+    local created, err = sh("wt.sh", "--create", src, branch)
+    if not created or not created.ok then
+      say("Couldn't create the worktree: " .. ((created and created.stderr) or err or "unknown error"))
       return
     end
-    open_session(r.stdout:match("%S+"), true)
+    open_session(created.stdout:match("%S+"), true)
   end,
 }
 
@@ -103,13 +184,13 @@ rex.action{
   name = "worktree_clean",
   title = "Remove Worktrees…",
   run = function()
-    local r = sh("wt_clean.sh", "--list")
+    local r = run({ scripts .. "/wt_clean.sh", "--list" })
     local items, main_of = {}, {}
     for _, line in ipairs(lines(r and r.stdout or "")) do
-      local label, path, main = line:match("^([^\t]*)\t([^\t]*)\t([^\t]*)$")
+      local _, path, main = line:match("^([^\t]*)\t([^\t]*)\t([^\t]*)$")
       if path then
-        local name = path:sub(#home + 1):gsub("^/code/", ""):gsub("^worktrees/", "⎇ ")
-        items[#items + 1] = { id = path, title = name }
+        local name = path:sub(#home + 1):gsub("^/code/", ""):gsub("^worktrees/", "")
+        items[#items + 1] = { id = path, title = "⎇ " .. name, icon = "branch" }
         main_of[path] = main
       end
     end
@@ -123,9 +204,9 @@ rex.action{
       return
     end
 
-    local removed, failed = 0, 0
+    local failed = 0
     for _, path in ipairs(chosen) do
-      local status = rex.exec({ "git", "-C", path, "status", "--porcelain" })
+      local status = run({ "git", "-C", path, "status", "--porcelain" })
       local force = ""
       local skip = false
       if status and status.stdout ~= "" then
@@ -141,9 +222,7 @@ rex.action{
       end
       if not skip then
         local result = sh("wt_clean.sh", "--remove", path, main_of[path], force)
-        if result and result.ok then
-          removed = removed + 1
-        else
+        if not (result and result.ok) then
           failed = failed + 1
         end
       end
@@ -153,27 +232,6 @@ rex.action{
     end
   end,
 }
-
-local function session_items(ctx)
-  local r = sh("rex_sessions.sh")
-  local items = {}
-  for _, line in ipairs(lines(r and r.stdout or "")) do
-    local id, label, tabs, status = line:match("^([^\t]*)\t([^\t]*)\t([^\t]*)\t?([^\t]*)$")
-    if id then
-      local name = label:gsub("^code/", ""):gsub("^worktrees/", "⎇ ")
-      local detail = tabs .. (tabs == "1" and " tab" or " tabs")
-      if status ~= "" then
-        local dot = status == "blocked" and "🔴" or "🟡"
-        detail = dot .. "  " .. detail
-      end
-      if id == ctx.session_id then
-        detail = detail .. "  (here)"
-      end
-      items[#items + 1] = { id = id, title = name, detail = detail }
-    end
-  end
-  return items
-end
 
 rex.action{
   name = "switch_session",
@@ -190,8 +248,7 @@ rex.action{
   name = "close_sessions",
   title = "Close Sessions…",
   run = function(ctx)
-    local items = session_items(ctx)
-    local chosen = rex.ui.pick{ title = "Close sessions", items = items, multiple = true }
+    local chosen = rex.ui.pick{ title = "Close sessions", items = session_items(ctx), multiple = true }
     if not chosen or #chosen == 0 then
       return
     end
@@ -200,7 +257,7 @@ rex.action{
       items = { { id = "yes", title = "Yes, close" }, { id = "no", title = "Cancel" } },
     }
     if answer == "yes" then
-      sh("rex_kill.sh", (table.unpack or unpack)(chosen))
+      run({ rex_dir .. "/rex_kill.sh" }, (table.unpack or unpack)(chosen))
     end
   end,
 }
@@ -209,15 +266,13 @@ rex.action{
   name = "session_heal",
   title = "Heal Session (restore missing tabs)",
   run = function(ctx)
-    local label
-    for _, line in ipairs(lines(sh("rex_sessions.sh").stdout or "")) do
-      local id, name = line:match("^([^\t]*)\t([^\t]*)")
-      if id == ctx.session_id then
-        label = name
+    local dir
+    for _, row in ipairs(session_rows()) do
+      if row.id == ctx.session_id then
+        dir = home .. "/" .. row.label
       end
     end
-    local dir = label and home .. "/" .. label
-    if not (dir and rex.exec({ "test", "-d", dir }).ok) then
+    if not (dir and exists(dir)) then
       local proc = rex.block.call("com.superlogical.terminal", "process", { block_id = ctx.block_id })
       dir = proc and proc.foreground and proc.foreground.cwd
     end
@@ -225,7 +280,7 @@ rex.action{
       say("Couldn't tell which directory this session is for")
       return
     end
-    sh("rex_session.sh", "--heal", ctx.session_id, dir)
+    rex_do("session.lua", "mode=heal", "session=" .. ctx.session_id, "dir=" .. dir)
   end,
 }
 
@@ -247,7 +302,7 @@ rex.action{
   name = "next_waiting",
   title = "Go to Session Waiting on Me",
   run = function(ctx)
-    local r = sh("rex_next.sh", ctx.session_id or "")
+    local r = rex_do("sessions.lua", "mode=next", "current=" .. (ctx.session_id or ""))
     local session, window = (r and r.stdout or ""):match("(%S+)%s+(%S+)")
     if not session then
       say("No other session is waiting on you")
@@ -257,7 +312,6 @@ rex.action{
   end,
 }
 
-rex.unbind("cmd+k")
 rex.bind("shift+cmd+s", "switch_session")
 rex.bind("shift+cmd+h", "session_here")
 rex.bind("shift+cmd+j", "session_heal")

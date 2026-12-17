@@ -35,6 +35,9 @@ setup_windows() {
     tmux new-window -t "$session" -n terminal -c "$dir"
 
     tmux select-window -t "$session:claude"
+
+    # A git worktree has a .git file; the session list marks these with ⎇
+    [[ -f $dir/.git ]] && tmux set-option -t "=$session:" @worktree 1
 }
 
 ensure_spock_session() {

@@ -6,21 +6,6 @@
 
 # shellcheck source=/dev/null
 source ~/.dotfiles/rex/rex_bin.sh
-current=$1
-
-waiting=$(
-    "$REX" ls --json | yq -p=json '.sessions[].session_id' | while read -r session; do
-        [[ $session == "$current" ]] && continue
-        "$REX" block ls -s "$session" --json | yq -p=json '.blocks[] | .block_id + " " + .window_id' | while read -r block window; do
-            "$REX" block call -s "$session" -b "$block" program_status 2> /dev/null |
-                yq -p=json '.records[] | select(.state == "done" or .state == "blocked") | .updated_at' |
-                while read -r updated; do
-                    printf '%s %s %s\n' "$updated" "$session" "$window"
-                done
-        done
-    done | sort | head -n 1
-)
-
-[[ -n $waiting ]] || exit 1
-read -r _ session window <<< "$waiting"
-echo "$session $window"
+out=$("$REX" do ~/.dotfiles/rex/sessions.lua mode=next current="$1")
+[[ -n $out ]] || exit 1
+echo "$out"

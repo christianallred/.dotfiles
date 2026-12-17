@@ -14,15 +14,16 @@ cd "$HOME" || exit 1
 # shellcheck source=/dev/null
 source ~/.dotfiles/rex/rex_bin.sh
 
+# A worktree has a .git file naming its main checkout: "gitdir: <main>/.git/worktrees/<name>".
+# Reading those files instead of running git in every repo keeps the list instant.
 list_worktrees() {
-    local git_dir main key value
-    for git_dir in ~/code/*/.git; do
-        [[ -d $git_dir ]] || continue
-        main=$(cd "${git_dir%/.git}" && pwd -P)
-        git -C "$main" worktree prune
-        git -C "$main" worktree list --porcelain | while read -r key value; do
-            [[ $key == worktree && $value != "$main" ]] && printf '%s\t%s\t%s\n' "${value/#$HOME/~}" "$value" "$main"
-        done
+    local dir gitdir main tilde='~'
+    for dir in ~/code/*/ ~/code/worktrees/*/*/; do
+        dir=${dir%/}
+        [[ -f $dir/.git ]] || continue
+        gitdir=$(sed -n 's/^gitdir: //p' "$dir/.git")
+        main=${gitdir%/.git/worktrees/*}
+        printf '%s\t%s\t%s\n' "${dir/#$HOME/$tilde}" "$dir" "$main"
     done
 }
 
@@ -44,6 +45,7 @@ kill_sessions() {
 remove_worktree() {
     local path=$1 main=$2 force=$3 dir
     kill_sessions "$path"
+    git -C "$main" worktree prune
     git -C "$main" worktree remove $force "$path" >> "$log" 2>&1 || return 1
     dir=${path%/*}
     while [[ $dir == "$HOME/code/worktrees/"* ]] && rmdir "$dir" 2>/dev/null; do dir=${dir%/*}; done
