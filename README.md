@@ -40,8 +40,6 @@ The session name is the project path with `$HOME/` stripped (`:`, `.` and `?` be
 | `prefix a` | Jump to the Claude pane that has waited longest (skips the current session) |
 | `prefix u` / `prefix U` | Clear the Claude flag for this session / every session |
 | `prefix r` | Reload `.tmux.conf` |
-| `prefix \|` / `prefix -` | Split right / down, keeping the current directory |
-| `prefix h j k l` | Move between panes |
 | `Cmd-1`…`Cmd-8` | Jump to window 1–8 (Ghostty sends `M-<digit>`) |
 
 ### Shell commands
