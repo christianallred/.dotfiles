@@ -163,7 +163,7 @@ local function session_items(ctx)
       local detail = tabs .. (tabs == "1" and " tab" or " tabs")
       if status ~= "" then
         local dot = status == "blocked" and "🔴" or "🟡"
-        detail = dot .. " " .. status .. "  " .. detail
+        detail = dot .. "  " .. detail
       end
       if id == ctx.session_id then
         detail = detail .. "  (here)"
