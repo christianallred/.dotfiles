@@ -7,7 +7,7 @@ rex_dir=~/.dotfiles/rex
 # shellcheck source=/dev/null
 source "$rex_dir/rex_bin.sh"
 
-selected=$("$rex_dir/rex_sessions.sh" |
+selected=$("$REX" do "$rex_dir/sessions.lua" mode=list |
     awk -F'\t' '{ printf "%s\t%s%s  (%s tabs)%s\n", $1, ($5 ? "⎇ " : ""), $2, $3, ($4 ? "  ● " $4 : "") }' |
     fzf --reverse --prompt='session> ' --delimiter='\t' --with-nth=2) || exit 0
 

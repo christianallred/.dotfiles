@@ -257,7 +257,7 @@ rex.action{
       items = { { id = "yes", title = "Yes, close" }, { id = "no", title = "Cancel" } },
     }
     if answer == "yes" then
-      run({ rex_dir .. "/rex_kill.sh" }, (table.unpack or unpack)(chosen))
+      run({ rex_cli, "kill" }, (table.unpack or unpack)(chosen))
     end
   end,
 }

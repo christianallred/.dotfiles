@@ -34,7 +34,7 @@ This is a symlink-based dotfiles repo. Everything lives in `~/.dotfiles/` and ge
 | `~/.claude/hooks/ready-sound.sh` | `claude/ready-sound.sh` |
 | `~/.claude/hooks/tmux-waiting.sh` | `claude/tmux-waiting.sh` |
 
-`rex/init.lua` holds the Rex actions for projects and worktrees. They call the scripts in `rex/` (`rex_session.sh` and friends), `scripts/wt.sh` and `scripts/wt_clean.sh`, which pick Rex or tmux from `REX_BLOCK` / `TMUX`. Keep both paths working.
+`rex/init.lua` holds the Rex actions for projects and worktrees. They call `rex/session.lua`, `rex/sessions.lua` and `rex/rex_session.sh`, `scripts/wt.sh` and `scripts/wt_clean.sh`, which pick Rex or tmux from `REX_BLOCK` / `TMUX`. Keep both paths working.
 
 Secrets are sourced from `~/.dotfiles/.zsh_secrets` (git-ignored, never committed). Aliases live in `.zsh_alias`.
 

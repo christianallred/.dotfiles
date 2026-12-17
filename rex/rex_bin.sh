@@ -8,17 +8,3 @@ REX=$(command -v rex || true)
 session_label() {
     echo "${1#$HOME/}" | tr ':.?' '___'
 }
-
-# Directory a session was opened for, from its label. Empty when it can't be found; a leading
-# "_" is tried as "." because session_label turns dots into underscores.
-session_dir() {
-    local label=$1 dir
-    for dir in "$HOME/$label" "$HOME/.${label#_}"; do
-        [[ -d $dir ]] && { echo "$dir"; return; }
-    done
-}
-
-# A git worktree has a .git file, a main checkout a .git directory
-is_worktree() {
-    [[ -f $1/.git ]]
-}
