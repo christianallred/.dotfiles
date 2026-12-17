@@ -35,7 +35,7 @@ local function say(message)
 end
 
 local function open_session(dir, with_setup)
-  local r, err = sh("rex_session.sh", with_setup and "--setup" or "--select", dir)
+  local r, err = sh("rex_session.sh", with_setup and "--setup" or nil, dir)
   if not r or not r.ok then
     say("Couldn't open " .. tilde(dir) .. ": " .. ((r and r.stderr) or err or "unknown error"))
     return
@@ -43,7 +43,7 @@ local function open_session(dir, with_setup)
   local id = r.stdout:match("%S+")
   local _, perr = rex.client.perform{ action = "session.select", args = { session_id = id } }
   if perr then
-    say("Session ready, press Cmd+K to switch to it")
+    say("Session ready, press Shift+Cmd+S to switch to it")
   end
 end
 
@@ -151,6 +151,47 @@ rex.action{
 }
 
 rex.action{
+  name = "switch_session",
+  title = "Switch Session…",
+  run = function(ctx)
+    local r = sh("rex_sessions.sh")
+    local items = {}
+    for _, line in ipairs(lines(r and r.stdout or "")) do
+      local id, label, tabs, status = line:match("^([^\t]*)\t([^\t]*)\t([^\t]*)\t?([^\t]*)$")
+      if id then
+        local name = label:gsub("^code/", ""):gsub("^worktrees/", "⎇ ")
+        local detail = tabs .. (tabs == "1" and " tab" or " tabs")
+        if status ~= "" then
+          detail = "● " .. status .. "  " .. detail
+        end
+        if id == ctx.session_id then
+          detail = detail .. "  (here)"
+        end
+        items[#items + 1] = { id = id, title = name, detail = detail }
+      end
+    end
+    local id = rex.ui.pick{ title = "Switch session", items = items }
+    if id then
+      rex.client.perform{ action = "session.select", args = { session_id = id } }
+    end
+  end,
+}
+
+rex.action{
+  name = "session_here",
+  title = "New Session Here",
+  run = function(ctx)
+    local proc = rex.block.call("com.superlogical.terminal", "process", { block_id = ctx.block_id })
+    local dir = proc and proc.foreground and proc.foreground.cwd
+    if not dir then
+      say("Couldn't read this pane's directory")
+      return
+    end
+    open_session(dir)
+  end,
+}
+
+rex.action{
   name = "next_waiting",
   title = "Go to Session Waiting on Me",
   run = function(ctx)
@@ -164,7 +205,9 @@ rex.action{
   end,
 }
 
-rex.bind("shift+cmd+s", "session.switch")
+rex.bind("cmd+k", "switch_session")
+rex.bind("shift+cmd+s", "switch_session")
+rex.bind("shift+cmd+h", "session_here")
 rex.bind("shift+cmd+f", "project")
 rex.bind("shift+cmd+a", "next_waiting")
 rex.bind("shift+cmd+k", "worktree_new")

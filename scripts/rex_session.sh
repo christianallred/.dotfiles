@@ -40,6 +40,6 @@ if [[ -z $id ]]; then
 fi
 
 if ((select)); then
-    "$REX" do session.select session_id="$id" > /dev/null 2>&1 || echo "rex_session: couldn't show the session, press Cmd+K to switch to $label" >&2
+    "$REX" do session.select session_id="$id" > /dev/null 2>&1 || echo "rex_session: couldn't show the session, press Shift+Cmd+S to switch to $label" >&2
 fi
 echo "$id"

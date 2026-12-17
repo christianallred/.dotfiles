@@ -92,7 +92,8 @@ The script sets `@claude_waiting` on the tmux session that owns `$TMUX_PANE`, pl
 | Key | Does |
 |-----|------|
 | `Cmd-1`…`Cmd-9` | Go to tab 1–9 (claude, nvim, lazygit, terminal, setup) |
-| `Cmd-K`, `Shift-Cmd-S` | Switch session |
+| `Cmd-K`, `Shift-Cmd-S` | Switch session: our own list with each session's tab count and Claude status (`● blocked`, `● done`) |
+| `Shift-Cmd-H` | New session here: open the session for the focused pane's directory, with the four default tabs |
 | `Shift-Cmd-F` | New session from a `~/code` project (opens it if it already exists) |
 | `Shift-Cmd-A` | Jump to the session that has waited longest on Claude (done or blocked), like tmux's `prefix a` |
 | `Shift-Cmd-K` | New worktree: pick a repo, name it, open its session with a `setup` tab running the `wt.yml` actions |
@@ -105,7 +106,7 @@ Rex's own defaults cover splits and panes (`Cmd-D` split right, `Shift-Cmd-D` sp
 - `scripts/rex_next.sh [current session id]` prints the session and tab with the oldest done or blocked status.
 - `scripts/wt_clean.sh --list` and `--remove PATH MAIN [--force]` do the removing for the Rex picker and also kill the Rex session.
 - `scripts/pick_project.sh --list` prints the candidates instead of opening fzf.
-- The `tm`, `tmx`, `wt` and `wtc` shell commands pick the Rex or the tmux flow from the environment.
+- The `tm`, `tmx`, `ta`, `wt` and `wtc` shell commands pick the Rex or the tmux flow from the environment. `tm` picks a project, `tmx` opens a session for the current directory, `ta` picks an existing session (`scripts/rex_attach.sh`, backed by `scripts/rex_sessions.sh`). Jumping into the session from a shell needs Remote Control turned on in Rex Settings > General; without it they create the session and tell you to press `Shift-Cmd-S`.
 
 Claude's state shows in Rex through the Program Status Protocol: `claude/rex-status.sh`, run by Claude Code hooks that `install.py --only rex` adds, marks the session in `Cmd-K` and the tab as working, blocked or done. It does nothing outside Rex or inside tmux, where `tmux-waiting.sh` does the job.
 

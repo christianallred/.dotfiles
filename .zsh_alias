@@ -17,6 +17,7 @@ alias wtc="~/.dotfiles/scripts/wt_clean.sh"
 
 # Pick an existing tmux session to attach to
 ta() {
+  if _in_rex; then ~/.dotfiles/scripts/rex_attach.sh; return; fi
   local s
   s=$(tmux ls -F '#S' 2>/dev/null | fzf --reverse --prompt='session> ') || return
   tmux a -t "$s"
