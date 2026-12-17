@@ -5,7 +5,7 @@
 # (blocked wins), and empty otherwise. Used by the Rex session switcher and `ta`.
 
 # shellcheck source=/dev/null
-source ~/.dotfiles/scripts/rex_bin.sh
+source ~/.dotfiles/rex/rex_bin.sh
 
 "$REX" ls --json | yq -p=json -o=tsv '.sessions[] | [.session_id, .label]' | while IFS=$'\t' read -r session label; do
     tabs=$("$REX" session inspect "$session" --json | yq -p=json '.windows | length')

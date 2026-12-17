@@ -83,7 +83,7 @@ read -rp "worktree name: " branch
 create_worktree "$src" "$branch" || exit 1
 
 if [[ -n $REX_BLOCK && -z $TMUX ]]; then
-    "$scripts/rex_session.sh" --setup --select "$wt_path" > /dev/null
+    ~/.dotfiles/rex/rex_session.sh --setup --select "$wt_path" > /dev/null
     exit
 fi
 

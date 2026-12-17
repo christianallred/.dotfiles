@@ -6,7 +6,7 @@ alias lg='LG_CONFIG_FILE="$HOME/.config/lazygit/config.yml" lazygit'
 # Inside Rex (and not inside tmux) these open a Rex session instead of a tmux one
 _in_rex() { [[ -n $REX_BLOCK && -z $TMUX ]] }
 tm() {
-  if _in_rex; then ~/.dotfiles/scripts/rex_session.sh --select "$@" >/dev/null
+  if _in_rex; then ~/.dotfiles/rex/rex_session.sh --select "$@" >/dev/null
   else ~/.dotfiles/scripts/tmux_session.sh "$@"; fi
 }
 tmx() { tm . }
@@ -17,7 +17,7 @@ alias wtc="~/.dotfiles/scripts/wt_clean.sh"
 
 # Pick an existing tmux session to attach to
 ta() {
-  if _in_rex; then ~/.dotfiles/scripts/rex_attach.sh; return; fi
+  if _in_rex; then ~/.dotfiles/rex/rex_attach.sh; return; fi
   local s
   s=$(tmux ls -F '#S' 2>/dev/null | fzf --reverse --prompt='session> ') || return
   tmux a -t "$s"

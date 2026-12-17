@@ -3,11 +3,11 @@
 # Pick a Rex session in fzf and show it in the Rex app (Rex counterpart of `ta`).
 # Showing it needs Remote Control (Rex Settings > General); without it, use Shift+Cmd+S.
 
-scripts=~/.dotfiles/scripts
+rex_dir=~/.dotfiles/rex
 # shellcheck source=/dev/null
-source "$scripts/rex_bin.sh"
+source "$rex_dir/rex_bin.sh"
 
-selected=$("$scripts/rex_sessions.sh" |
+selected=$("$rex_dir/rex_sessions.sh" |
     awk -F'\t' '{ printf "%s\t%s  (%s tabs)%s\n", $1, $2, $3, ($4 ? "  ● " $4 : "") }' |
     fzf --reverse --prompt='session> ' --delimiter='\t' --with-nth=2) || exit 0
 

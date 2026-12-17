@@ -4,6 +4,7 @@
 
 local home = os.getenv("HOME")
 local scripts = home .. "/.dotfiles/scripts"
+local rex_scripts = home .. "/.dotfiles/rex"
 
 for i = 1, 9 do
   rex.bind("cmd+" .. i, "client.tab.goto", { index = i })
@@ -26,7 +27,7 @@ end
 
 -- Scripts run through a login zsh so they see the same PATH as a terminal (git, yq, nvm, claude)
 local function sh(script, ...)
-  local argv = { "zsh", "-lc", 'exec "$0" "$@"', scripts .. "/" .. script }
+  local argv = { "zsh", "-lc", 'exec "$0" "$@"', (script:match("^rex_") and rex_scripts or scripts) .. "/" .. script }
   for i = 1, select("#", ...) do
     local arg = select(i, ...)
     if arg ~= nil then

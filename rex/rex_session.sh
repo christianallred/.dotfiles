@@ -9,8 +9,9 @@
 # --heal SESSION DIR adds whichever of the four tabs the session is missing and prints nothing.
 
 scripts=~/.dotfiles/scripts
+rex_dir=~/.dotfiles/rex
 # shellcheck source=/dev/null
-source "$scripts/rex_bin.sh"
+source "$rex_dir/rex_bin.sh"
 
 tabs=(claude nvim lazygit terminal)
 command_for() {

@@ -12,7 +12,7 @@
 cd "$HOME" || exit 1
 
 # shellcheck source=/dev/null
-source ~/.dotfiles/scripts/rex_bin.sh
+source ~/.dotfiles/rex/rex_bin.sh
 
 list_worktrees() {
     local git_dir main key value

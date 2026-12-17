@@ -5,7 +5,7 @@
 # Exits 1 when no other session is waiting. Usage: rex_next.sh [current session id]
 
 # shellcheck source=/dev/null
-source ~/.dotfiles/scripts/rex_bin.sh
+source ~/.dotfiles/rex/rex_bin.sh
 current=$1
 
 waiting=$(

@@ -292,7 +292,7 @@ def main():
         link("rex/", DOTFILES / "rex", HOME / ".config" / "rex")
         link(
             "claude rex status hook",
-            DOTFILES / "claude" / "rex-status.sh",
+            DOTFILES / "rex" / "rex-status.sh",
             HOME / ".claude" / "hooks" / "rex-status.sh",
         )
     if "nvim" in selected:
