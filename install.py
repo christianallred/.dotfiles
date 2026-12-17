@@ -73,9 +73,21 @@ def describe(component, cmd, used_by, brew, apt):
     return f"  - {cmd}: {used_by}{hint}"
 
 
+def rex_installed():
+    return Path("/Applications/Rex.app").exists() or bool(shutil.which("rex"))
+
+
 def check_tools(selected):
-    missing = [t for t in REQUIRED_TOOLS if t[0] in selected and not shutil.which(t[1])]
-    missing_optional = [t for t in OPTIONAL_TOOLS if t[0] in selected and not shutil.which(t[1])]
+    # Rex replaces tmux, so a machine with Rex only needs tmux if it actually uses it
+    tmux_optional = rex_installed()
+    missing = [
+        t for t in REQUIRED_TOOLS if t[0] in selected and not shutil.which(t[1]) and not (tmux_optional and t[1] == "tmux")
+    ]
+    missing_optional = [
+        t
+        for t in REQUIRED_TOOLS + OPTIONAL_TOOLS
+        if t[0] in selected and not shutil.which(t[1]) and (t in OPTIONAL_TOOLS or (tmux_optional and t[1] == "tmux"))
+    ]
     old_nvim = "nvim" in selected and shutil.which("nvim") and nvim_too_old()
 
     if not (missing or missing_optional or old_nvim):
