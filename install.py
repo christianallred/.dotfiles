@@ -23,6 +23,7 @@ COMPONENTS = {
     "tmux": ".tmux.conf, session scripts and the Claude waiting-flag hooks",
     "lazygit": "~/.config/lazygit",
     "ghostty": "~/.config/ghostty",
+    "rex": "~/.config/rex (Cmd+1..8 reach tmux windows)",
     "claude": "statusline and ready-sound hooks in ~/.claude",
 }
 
@@ -271,6 +272,8 @@ def main():
         link("lazygit/", DOTFILES / "lazygit", HOME / ".config" / "lazygit")
     if "ghostty" in selected:
         link("ghostty/", DOTFILES / "ghostty", HOME / ".config" / "ghostty")
+    if "rex" in selected:
+        link("rex/", DOTFILES / "rex", HOME / ".config" / "rex")
     if "nvim" in selected:
         link("nvim/", DOTFILES / "nvim", HOME / ".config" / "nvim")
     if "tmux" in selected:
@@ -292,7 +295,8 @@ def main():
             HOME / ".claude" / "hooks" / "ready-sound.sh",
         )
 
-    configure_claude_settings(selected)
+    if selected & {"claude", "tmux"}:
+        configure_claude_settings(selected)
 
 
 if __name__ == "__main__":

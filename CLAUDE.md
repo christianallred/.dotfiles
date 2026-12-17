@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Installation
 
-Run from anywhere (`--only a,b` / `--skip a,b` pick components: zsh, nvim, tmux, lazygit, ghostty, claude; tools are tied to a component in `REQUIRED_TOOLS` / `OPTIONAL_TOOLS`):
+Run from anywhere (`--only a,b` / `--skip a,b` pick components: zsh, nvim, tmux, lazygit, ghostty, rex, claude; tools are tied to a component in `REQUIRED_TOOLS` / `OPTIONAL_TOOLS`):
 
 ```bash
 ~/.dotfiles/install.py
@@ -27,6 +27,7 @@ This is a symlink-based dotfiles repo. Everything lives in `~/.dotfiles/` and ge
 | `~/.zshrc` | sources `.zshrc` |
 | `~/.config/nvim` | `nvim/` |
 | `~/.config/ghostty` | `ghostty/` |
+| `~/.config/rex` | `rex/` |
 | `~/.config/lazygit` | `lazygit/` |
 | `~/.tmux.conf` | `.tmux.conf` |
 | `~/.claude/statusline-command.py` | `claude/statusline-command.py` |

@@ -10,7 +10,7 @@ Everything is installed by default. If you already have your own setup for part 
 ~/.dotfiles/install.py --help                   # lists the components
 ```
 
-Components are `zsh`, `nvim`, `tmux`, `lazygit`, `ghostty` and `claude`. The tool check only covers the components you picked, and existing files at a link target are never overwritten. `tmux` also installs the Claude waiting-flag hooks, and `claude` installs the statusline and ready-sound hooks. The tmux workflow below needs `zsh` for its aliases (`p`, `tm`, `wt`) but the `prefix` bindings work without it.
+Components are `zsh`, `nvim`, `tmux`, `lazygit`, `ghostty`, `rex` and `claude`. The tool check only covers the components you picked, and existing files at a link target are never overwritten. `tmux` also installs the Claude waiting-flag hooks, and `claude` installs the statusline and ready-sound hooks. The tmux workflow below needs `zsh` for its aliases (`p`, `tm`, `wt`) but the `prefix` bindings work without it.
 
 ## tmux workflow
 
