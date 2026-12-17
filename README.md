@@ -96,7 +96,7 @@ The script sets `@claude_waiting` on the tmux session that owns `$TMUX_PANE`, pl
 | `Shift-Cmd-F` | New session from a `~/code` project (opens it if it already exists) |
 | `Shift-Cmd-A` | Jump to the session that has waited longest on Claude (done or blocked), like tmux's `prefix a` |
 | `Shift-Cmd-K` | New worktree: pick a repo, name it, open its session with a `setup` tab running the `wt.yml` actions |
-| `Shift-Cmd-X` | Remove worktrees, killing their sessions |
+| `Shift-Cmd-R` | Remove worktrees, killing their sessions |
 
 Rex's own defaults cover splits and panes (`Cmd-D` split right, `Shift-Cmd-D` split down). These actions live in `rex/init.lua` (linked to `~/.config/rex`) and call the same scripts as the tmux flow:
 
