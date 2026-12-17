@@ -164,7 +164,7 @@ rex.action{
   end,
 }
 
-rex.bind("ctrl+cmd+o", "project")
-rex.bind("ctrl+cmd+a", "next_waiting")
-rex.bind("ctrl+cmd+n", "worktree_new")
-rex.bind("ctrl+cmd+d", "worktree_clean")
+rex.bind("shift+cmd+o", "project")
+rex.bind("shift+cmd+a", "next_waiting")
+rex.bind("shift+cmd+k", "worktree_new")
+rex.bind("shift+cmd+x", "worktree_clean")
