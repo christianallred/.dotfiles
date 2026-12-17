@@ -93,7 +93,8 @@ The script sets `@claude_waiting` on the tmux session that owns `$TMUX_PANE`, pl
 |-----|------|
 | `Cmd-1`…`Cmd-9` | Go to tab 1–9 (claude, nvim, lazygit, terminal, setup) |
 | `Cmd-K` | Switch session (Rex default) |
-| `Ctrl-Cmd-O` | Open a project: pick one and open its session |
+| `Ctrl-Cmd-O` | New session from a `~/code` project (opens it if it already exists) |
+| `Ctrl-Cmd-A` | Jump to the session that has waited longest on Claude (done or blocked), like tmux's `prefix a` |
 | `Ctrl-Cmd-N` | New worktree: pick a repo, name it, open its session with a `setup` tab running the `wt.yml` actions |
 | `Ctrl-Cmd-D` | Remove worktrees, killing their sessions |
 
@@ -101,6 +102,7 @@ Rex's own defaults cover splits and panes (`Cmd-D` split right, `Shift-Cmd-D` sp
 
 - `scripts/rex_session.sh [--setup] [--select] [dir]` finds the session whose label is the project path with `$HOME/` stripped, or creates it with `rex new` and `rex window new`, and prints its session ID.
 - `scripts/wt.sh --create SRC BRANCH` and `--actions WT_PATH` split worktree creation from the `wt.yml` setup, so the setup runs visibly in a Rex tab. Without a flag it behaves as before; inside Rex (`REX_BLOCK` set, not in tmux) it ends by opening a Rex session instead of a tmux one.
+- `scripts/rex_next.sh [current session id]` prints the session and tab with the oldest done or blocked status.
 - `scripts/wt_clean.sh --list` and `--remove PATH MAIN [--force]` do the removing for the Rex picker and also kill the Rex session.
 - `scripts/pick_project.sh --list` prints the candidates instead of opening fzf.
 - The `tm`, `tmx`, `wt` and `wtc` shell commands pick the Rex or the tmux flow from the environment.

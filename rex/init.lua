@@ -60,9 +60,15 @@ end
 
 rex.action{
   name = "project",
-  title = "Open Project…",
+  title = "New Session from ~/code…",
   run = function()
-    local dir = rex.ui.pick{ title = "Open project", items = path_items() }
+    local items = {}
+    for _, item in ipairs(path_items()) do
+      if item.id:match("^" .. home:gsub("%p", "%%%0") .. "/code/[^/]+$") then
+        items[#items + 1] = item
+      end
+    end
+    local dir = rex.ui.pick{ title = "New session from ~/code", items = items }
     if dir then
       open_session(dir)
     end
@@ -144,6 +150,21 @@ rex.action{
   end,
 }
 
+rex.action{
+  name = "next_waiting",
+  title = "Go to Session Waiting on Me",
+  run = function(ctx)
+    local r = sh("rex_next.sh", ctx.session_id or "")
+    local session, window = (r and r.stdout or ""):match("(%S+)%s+(%S+)")
+    if not session then
+      say("No other session is waiting on you")
+      return
+    end
+    rex.client.perform{ action = "session.select", args = { session_id = session, window_id = window } }
+  end,
+}
+
 rex.bind("ctrl+cmd+o", "project")
+rex.bind("ctrl+cmd+a", "next_waiting")
 rex.bind("ctrl+cmd+n", "worktree_new")
 rex.bind("ctrl+cmd+d", "worktree_clean")
