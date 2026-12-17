@@ -94,6 +94,7 @@ The script sets `@claude_waiting` on the tmux session that owns `$TMUX_PANE`, pl
 | `Cmd-1`…`Cmd-9` | Go to tab 1–9 (claude, nvim, lazygit, terminal, setup) |
 | `Cmd-K`, `Shift-Cmd-S` | Switch session: our own list with each session's tab count and Claude status (`● blocked`, `● done`) |
 | `Shift-Cmd-E` | Close sessions: mark several with the list, confirm, and Rex kills them and everything running in them |
+| `Shift-Cmd-J` | Heal the session: add back whichever of the claude, nvim, lazygit and terminal tabs are missing, in order |
 | `Shift-Cmd-H` | New session here: open the session for the focused pane's directory, with the four default tabs |
 | `Shift-Cmd-F` | New session from a `~/code` project (opens it if it already exists) |
 | `Shift-Cmd-A` | Jump to the session that has waited longest on Claude (done or blocked), like tmux's `prefix a` |
@@ -102,7 +103,7 @@ The script sets `@claude_waiting` on the tmux session that owns `$TMUX_PANE`, pl
 
 Rex's own defaults cover splits and panes (`Cmd-D` split right, `Shift-Cmd-D` split down). These actions live in `rex/init.lua` (linked to `~/.config/rex`) and call the same scripts as the tmux flow:
 
-- `scripts/rex_session.sh [--setup] [--select] [dir]` finds the session whose label is the project path with `$HOME/` stripped, or creates it with `rex new` and `rex window new`, and prints its session ID.
+- `scripts/rex_session.sh [--setup] [--select] [dir]` (or `--heal SESSION DIR`) finds the session whose label is the project path with `$HOME/` stripped, or creates it with `rex new` and `rex window new`, and prints its session ID.
 - `scripts/wt.sh --create SRC BRANCH` and `--actions WT_PATH` split worktree creation from the `wt.yml` setup, so the setup runs visibly in a Rex tab. Without a flag it behaves as before; inside Rex (`REX_BLOCK` set, not in tmux) it ends by opening a Rex session instead of a tmux one.
 - `scripts/rex_next.sh [current session id]` prints the session and tab with the oldest done or blocked status.
 - `scripts/wt_clean.sh --list` and `--remove PATH MAIN [--force]` do the removing for the Rex picker and also kill the Rex session.

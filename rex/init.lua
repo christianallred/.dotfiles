@@ -204,6 +204,30 @@ rex.action{
 }
 
 rex.action{
+  name = "session_heal",
+  title = "Heal Session (restore missing tabs)",
+  run = function(ctx)
+    local label
+    for _, line in ipairs(lines(sh("rex_sessions.sh").stdout or "")) do
+      local id, name = line:match("^([^\t]*)\t([^\t]*)")
+      if id == ctx.session_id then
+        label = name
+      end
+    end
+    local dir = label and home .. "/" .. label
+    if not (dir and rex.exec({ "test", "-d", dir }).ok) then
+      local proc = rex.block.call("com.superlogical.terminal", "process", { block_id = ctx.block_id })
+      dir = proc and proc.foreground and proc.foreground.cwd
+    end
+    if not dir then
+      say("Couldn't tell which directory this session is for")
+      return
+    end
+    sh("rex_session.sh", "--heal", ctx.session_id, dir)
+  end,
+}
+
+rex.action{
   name = "session_here",
   title = "New Session Here",
   run = function(ctx)
@@ -234,6 +258,7 @@ rex.action{
 rex.bind("cmd+k", "switch_session")
 rex.bind("shift+cmd+s", "switch_session")
 rex.bind("shift+cmd+h", "session_here")
+rex.bind("shift+cmd+j", "session_heal")
 rex.bind("shift+cmd+f", "project")
 rex.bind("shift+cmd+e", "close_sessions")
 rex.bind("shift+cmd+a", "next_waiting")
