@@ -257,7 +257,7 @@ rex.action{
   end,
 }
 
-rex.bind("cmd+k", "switch_session")
+rex.unbind("cmd+k")
 rex.bind("shift+cmd+s", "switch_session")
 rex.bind("shift+cmd+h", "session_here")
 rex.bind("shift+cmd+j", "session_heal")

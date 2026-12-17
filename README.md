@@ -91,7 +91,7 @@ The script sets `@claude_waiting` on the tmux session that owns `$TMUX_PANE`, pl
 | Key | Does |
 |-----|------|
 | `Cmd-1`…`Cmd-9` | Go to tab 1–9 (claude, nvim, lazygit, terminal, setup) |
-| `Cmd-K`, `Shift-Cmd-S` | Switch session: our own list with each session's tab count and Claude status (🔴 blocked, 🟡 done, shown as a dot) |
+| `Shift-Cmd-S` | Switch session: our own list with each session's tab count and Claude status (🔴 blocked, 🟡 done, shown as a dot) |
 | `Shift-Cmd-E` | Close sessions: mark several with the list, confirm, and Rex kills them and everything running in them |
 | `Shift-Cmd-J` | Heal the session: add back whichever of the claude, nvim, lazygit and terminal tabs are missing, in order |
 | `Shift-Cmd-H` | New session here: open the session for the focused pane's directory, with the four default tabs |
