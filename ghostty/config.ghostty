@@ -20,3 +20,11 @@ keybind = super+digit_5=text:\x1b5
 keybind = super+digit_6=text:\x1b6
 keybind = super+digit_7=text:\x1b7
 keybind = super+digit_8=text:\x1b8
+
+# Cmd+Shift+S/F/A/K/R reach tmux as Alt+Shift+<letter>, the same keys Rex uses for
+# session switch, new session, next waiting, new worktree and remove worktrees.
+keybind = super+shift+s=text:\x1bS
+keybind = super+shift+f=text:\x1bF
+keybind = super+shift+a=text:\x1bA
+keybind = super+shift+k=text:\x1bK
+keybind = super+shift+r=text:\x1bR
