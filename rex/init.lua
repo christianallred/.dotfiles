@@ -26,7 +26,13 @@ end
 
 -- Scripts run through a login zsh so they see the same PATH as a terminal (git, yq, nvm, claude)
 local function sh(script, ...)
-  local argv = { "zsh", "-lc", 'exec "$0" "$@"', scripts .. "/" .. script, ... }
+  local argv = { "zsh", "-lc", 'exec "$0" "$@"', scripts .. "/" .. script }
+  for i = 1, select("#", ...) do
+    local arg = select(i, ...)
+    if arg ~= nil then
+      argv[#argv + 1] = arg
+    end
+  end
   return rex.exec(argv, { timeout = 120 })
 end
 
