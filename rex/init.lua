@@ -204,7 +204,9 @@ rex.action{
       return
     end
 
-    local failed = 0
+    -- Removing a worktree can take a while (node_modules), longer than an action may run,
+    -- so the removal runs detached; failures are logged to /tmp/wt_clean.log
+    local job = { "zsh", "-lc", 'script=$1; shift; while [ $# -ge 3 ]; do "$script" --remove "$1" "$2" "$3" >> /tmp/wt_clean.log 2>&1; shift 3; done', "_", scripts .. "/wt_clean.sh" }
     for _, path in ipairs(chosen) do
       local status = run({ "git", "-C", path, "status", "--porcelain" })
       local force = ""
@@ -221,14 +223,13 @@ rex.action{
         end
       end
       if not skip then
-        local result = sh("wt_clean.sh", "--remove", path, main_of[path], force)
-        if not (result and result.ok) then
-          failed = failed + 1
-        end
+        job[#job + 1] = path
+        job[#job + 1] = main_of[path]
+        job[#job + 1] = force
       end
     end
-    if failed > 0 then
-      say(failed .. " removal(s) failed, see /tmp/wt_clean.log")
+    if #job > 5 then
+      rex.exec.start(job, { detach = true })
     end
   end,
 }
