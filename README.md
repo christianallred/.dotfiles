@@ -92,8 +92,8 @@ The script sets `@claude_waiting` on the tmux session that owns `$TMUX_PANE`, pl
 | Key | Does |
 |-----|------|
 | `Cmd-1`…`Cmd-9` | Go to tab 1–9 (claude, nvim, lazygit, terminal, setup) |
-| `Cmd-K` | Switch session (Rex default) |
-| `Shift-Cmd-O` | New session from a `~/code` project (opens it if it already exists) |
+| `Cmd-K`, `Shift-Cmd-S` | Switch session |
+| `Shift-Cmd-F` | New session from a `~/code` project (opens it if it already exists) |
 | `Shift-Cmd-A` | Jump to the session that has waited longest on Claude (done or blocked), like tmux's `prefix a` |
 | `Shift-Cmd-K` | New worktree: pick a repo, name it, open its session with a `setup` tab running the `wt.yml` actions |
 | `Shift-Cmd-X` | Remove worktrees, killing their sessions |

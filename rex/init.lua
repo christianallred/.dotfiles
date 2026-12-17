@@ -164,7 +164,8 @@ rex.action{
   end,
 }
 
-rex.bind("shift+cmd+o", "project")
+rex.bind("shift+cmd+s", "session.switch")
+rex.bind("shift+cmd+f", "project")
 rex.bind("shift+cmd+a", "next_waiting")
 rex.bind("shift+cmd+k", "worktree_new")
 rex.bind("shift+cmd+x", "worktree_clean")
