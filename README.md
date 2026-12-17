@@ -109,6 +109,6 @@ Rex's own defaults cover splits and panes (`Cmd-D` split right, `Shift-Cmd-D` sp
 - `scripts/pick_project.sh --list` prints the candidates instead of opening fzf.
 - The `tm`, `tmx`, `ta`, `wt` and `wtc` shell commands pick the Rex or the tmux flow from the environment. `tm` picks a project, `tmx` opens a session for the current directory, `ta` picks an existing session (`rex/rex_attach.sh`, backed by `rex/rex_sessions.sh`). Jumping into the session from a shell needs Remote Control turned on in Rex Settings > General; without it they create the session and tell you to press `Shift-Cmd-S`.
 
-Claude's state shows in Rex through the Program Status Protocol: `rex/rex-status.sh`, run by Claude Code hooks that `install.py --only rex` adds, marks the session in `Cmd-K` and the tab as working, blocked or done. It does nothing outside Rex or inside tmux, where `tmux-waiting.sh` does the job.
+Claude's state shows in Rex through the Program Status Protocol: `rex/rex-status.sh`, run by Claude Code hooks that `install.py --only rex` adds, marks the session in the switcher and the tab as working, blocked or done. It does nothing outside Rex or inside tmux, where `tmux-waiting.sh` does the job.
 
 On a remote Linux server, install the Rex server there with `rex server install ssh://HOST`. The tab and session actions in `init.lua` run on the Mac, so use `tm` and `wt` from a shell tab on the server for server projects.
