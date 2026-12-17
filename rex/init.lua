@@ -162,7 +162,8 @@ local function session_items(ctx)
       local name = label:gsub("^code/", ""):gsub("^worktrees/", "⎇ ")
       local detail = tabs .. (tabs == "1" and " tab" or " tabs")
       if status ~= "" then
-        detail = "● " .. status .. "  " .. detail
+        local dot = status == "blocked" and "🔴" or "🟡"
+        detail = dot .. " " .. status .. "  " .. detail
       end
       if id == ctx.session_id then
         detail = detail .. "  (here)"
