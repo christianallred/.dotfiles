@@ -40,11 +40,7 @@ local function open_session(dir, with_setup)
     say("Couldn't open " .. tilde(dir) .. ": " .. ((r and r.stderr) or err or "unknown error"))
     return
   end
-  local id = r.stdout:match("%S+")
-  local _, perr = rex.client.perform{ action = "session.select", args = { session_id = id } }
-  if perr then
-    say("Session ready, press Shift+Cmd+S to switch to it")
-  end
+  rex.client.queue("session.select", { session_id = r.stdout:match("%S+") })
 end
 
 local function path_items(flag)
@@ -172,7 +168,7 @@ rex.action{
     end
     local id = rex.ui.pick{ title = "Switch session", items = items }
     if id then
-      rex.client.perform{ action = "session.select", args = { session_id = id } }
+      rex.client.queue("session.select", { session_id = id })
     end
   end,
 }
@@ -201,7 +197,7 @@ rex.action{
       say("No other session is waiting on you")
       return
     end
-    rex.client.perform{ action = "session.select", args = { session_id = session, window_id = window } }
+    rex.client.queue("session.select", { session_id = session, window_id = window })
   end,
 }
 
