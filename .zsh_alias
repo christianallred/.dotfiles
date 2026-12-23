@@ -32,10 +32,6 @@ p() {
 
 alias dot="cd ~/.dotfiles"
 
-# home server stuff
-alias eup="wakeonlan -i $EVILEEYORE_SERVER_IP $EVILEEYORE_SERVER_MAC"
-alias essh="ssh evileeyore@$EVILEEYORE_SERVER_IP"
-
 # Claude
 alias cr="claude --resume"
 alias cc="claude --continue"
