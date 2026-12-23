@@ -45,7 +45,9 @@ REQUIRED_TOOLS = [
 
 OPTIONAL_TOOLS = [
     ("nvim", "make", "avante.nvim build", None, "make"),
-    ("nvim", "npm", "mcphub.nvim build", "node", None),
+    ("zsh", "fnm", "node versions (brew install fnm, then fnm install --lts)", None, None),
+    ("nvim", "npm", "mcphub.nvim build, Mason language servers (fnm install --lts)", None, None),
+    ("nvim", "unzip", "Mason packages", None, "unzip"),
     ("tmux", "claude", "Claude Code, tmux session window", None, None),
     ("tmux", "spock", "tmux session window (go install github.com/tava-health/review-api/cmd/spock@latest)", None, None),
     ("ghostty", "ghostty", "terminal config", "ghostty", None),

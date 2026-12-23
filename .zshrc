@@ -10,31 +10,17 @@ if [ -f ~/.dotfiles/.zsh_alias ]; then
   source ~/.dotfiles/.zsh_alias
 fi
 
-# Nvm goodness
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+# fnm manages node. ~/.zshrc may only set up brew after sourcing this file, so look for fnm there too
+if ! command -v fnm >/dev/null; then
+  for fnm_dir in /opt/homebrew/bin /home/linuxbrew/.linuxbrew/bin ~/.local/share/fnm; do
+    [ -x "$fnm_dir/fnm" ] && export PATH="$PATH:$fnm_dir" && break
+  done
+  unset fnm_dir
+fi
 
-# Switch node to the nearest .nvmrc on shell start and every cd; back to default when leaving one
-if command -v nvm >/dev/null; then
-  autoload -U add-zsh-hook
-  load-nvmrc() {
-    local nvmrc_path nvmrc_node_version
-    nvmrc_path=$(nvm_find_nvmrc)
-
-    if [[ -n $nvmrc_path ]]; then
-      nvmrc_node_version=$(nvm version "$(cat "$nvmrc_path")")
-      if [[ $nvmrc_node_version == N/A ]]; then
-        nvm install
-      elif [[ $nvmrc_node_version != "$(nvm version)" ]]; then
-        nvm use
-      fi
-    elif [[ -n $(PWD=$OLDPWD nvm_find_nvmrc) && $(nvm version) != "$(nvm version default)" ]]; then
-      nvm use default
-    fi
-  }
-  add-zsh-hook chpwd load-nvmrc
-  load-nvmrc
+# Switch node to the nearest .nvmrc or .node-version on shell start and every cd; back to default when leaving one
+if command -v fnm >/dev/null; then
+  eval "$(fnm env --use-on-cd --version-file-strategy=recursive --shell zsh)"
 fi
 
 # go stuff

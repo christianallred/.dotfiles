@@ -41,9 +41,7 @@ run_actions() {
     count=$(REPO=$repo yq '.[strenv(REPO)] | length' "$config") || return 1
 
     export SRC=$src WT=$wt_path REPO=$repo BRANCH=$branch
-    local nvm_sh=${NVM_DIR:-$HOME/.nvm}/nvm.sh
-    # shellcheck source=/dev/null
-    [[ -s $nvm_sh ]] && source "$nvm_sh"
+    command -v fnm > /dev/null && eval "$(fnm env --version-file-strategy=recursive --shell bash)"
 
     cd "$wt_path" || return 1
     for ((i = 0; i < count; i++)); do

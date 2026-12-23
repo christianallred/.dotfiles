@@ -54,7 +54,7 @@ local function rex_do(script, ...)
   return run({ rex_cli, "do", rex_dir .. "/" .. script }, ...)
 end
 
--- Run a script through a login zsh so it sees the same PATH as a terminal (git, nvm, pnpm)
+-- Run a script through a login zsh so it sees the same PATH as a terminal (git, fnm, pnpm)
 local function sh(script, ...)
   return run({ "zsh", "-lc", 'exec "$0" "$@"', scripts .. "/" .. script }, ...)
 end
