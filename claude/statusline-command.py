@@ -35,12 +35,17 @@ RESET  = "\033[0m"
 L_CAP, R_CAP = "", ""
 
 
+# A color is a 256-color number or an (r, g, b) tuple for 24-bit color
+def color_code(c):
+    return f"2;{c[0]};{c[1]};{c[2]}" if isinstance(c, tuple) else f"5;{c}"
+
+
 def fg(c):
-    return f"\033[38;5;{c}m"
+    return f"\033[38;{color_code(c)}m"
 
 
 def bg(c):
-    return f"\033[48;5;{c}m"
+    return f"\033[48;{color_code(c)}m"
 
 
 # Right-aligning: Claude Code passes the window width in COLUMNS; inside tmux the
@@ -129,19 +134,47 @@ for f in (claude_dir / "sessions").glob("*.json"):
         break
 
 # Account badge: the status line input has no account field, but Claude Code keeps
-# the logged-in account in .claude.json (undocumented, so this may break). The
-# color is picked from the email, so each account keeps its own on every machine.
+# the logged-in account in .claude.json (undocumented, so this may break).
+# CLAUDE_ACCOUNT_BADGES (exported from the git-ignored .zsh_secrets) can give an
+# account a name and a color, one "email name [color]" per line; the color is a
+# hex #rrggbb (black text on light ones), a name from NAMED_COLORS or a 256-color
+# number. Without an entry the badge shows the email, in a color picked from it,
+# so each account keeps its own everywhere.
 ACCOUNT_COLORS = [25, 90, 130, 23, 125, 58]  # dark boxes, white text
+NAMED_COLORS = {"blue": 25, "purple": 90, "orange": 130, "teal": 23,
+                "magenta": 125, "olive": 58, "green": 28, "red": 160, "grey": 240}
 config_dir = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home())
 try:
     info = json.loads((config_dir / ".claude.json").read_text(encoding="utf-8"))
     email = (info.get("oauthAccount") or {}).get("emailAddress") or ""
 except Exception:
     email = ""
+
+
+def account_badge(email):
+    label, text, color = email, 15, ACCOUNT_COLORS[zlib.crc32(email.encode()) % len(ACCOUNT_COLORS)]
+    for line in os.environ.get("CLAUDE_ACCOUNT_BADGES", "").splitlines():
+        fields = line.split()
+        if len(fields) >= 2 and fields[0].lower() == email.lower():
+            label = fields[1]
+            if len(fields) >= 3:
+                c = fields[2].lower()
+                if re.fullmatch(r"#[0-9a-f]{6}", c):
+                    color = tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
+                    if 0.299 * color[0] + 0.587 * color[1] + 0.114 * color[2] > 150:
+                        text = 0
+                elif c in NAMED_COLORS:
+                    color = NAMED_COLORS[c]
+                elif c.isdigit() and int(c) < 256:
+                    color = int(c)
+            break
+    return pill(label, text, color)
+
+
 if email:
-    account = pill(f"👤 {email}", 15, ACCOUNT_COLORS[zlib.crc32(email.encode()) % len(ACCOUNT_COLORS)])
+    account = account_badge(email)
 else:
-    account = pill("👤 account unknown", 15, 160)
+    account = pill("account unknown", 15, 160)
 # These take the place of the login, so the email alone would mislead
 if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"):
     account += " " + pill("API key set", 15, 160)
@@ -238,19 +271,15 @@ if week is not None:
 
 
 
+# The account leads the first line, so it is the first thing seen
 if branch:
-    left = f"{CYAN}[{model}]{RESET} 📁 {dir_name} | 🌿 {branch} {git_status}"
+    left = f"{account} {CYAN}[{model}]{RESET} 📁 {dir_name} | 🌿 {branch} {git_status}"
 else:
-    left = f"{CYAN}[{model}]{RESET} 📁 {dir_name}"
+    left = f"{account} {CYAN}[{model}]{RESET} 📁 {dir_name}"
 print(right_align(left, f"{machine}{rc}"))
 
 cost_fmt = f"${cost:.2f}"
 compact_fmt = f" | 🗜️ {compactions}" if compactions else ""
-usage = (f"Context: {bar} {pct}%{compact_fmt} | {YELLOW}{cost_fmt}{RESET} | ⏱️ {mins}m {secs}s | 📊 {' '.join(parts)}")
-# Too narrow for both: account first, so the cut-off part is never the email
-if 0 < terminal_width() < display_width(usage) + 1 + display_width(account) + RIGHT_MARGIN:
-    print(f"{account} {usage}")
-else:
-    print(right_align(usage, account))
+print(f"Context: {bar} {pct}%{compact_fmt} | {YELLOW}{cost_fmt}{RESET} | ⏱️ {mins}m {secs}s | 📊 {' '.join(parts)}")
 
 
