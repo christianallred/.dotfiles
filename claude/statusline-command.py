@@ -17,6 +17,8 @@ sys.stdout.reconfigure(encoding="utf-8")
 data = json.load(sys.stdin)
 
 model = data.get("model", {}).get("display_name", "")
+# Absent when the model has no effort setting
+effort = (data.get("effort") or {}).get("level") or ""
 workspace = data.get("workspace", {})
 cwd = workspace.get("current_dir") or data.get("cwd", "")
 cost = data.get("cost", {}).get("total_cost_usd", 0) or 0
@@ -272,10 +274,11 @@ if week is not None:
 
 
 # The account leads the first line, so it is the first thing seen
+effort_fmt = f" 🧠 {effort}" if effort else ""
 if branch:
-    left = f"{account} {CYAN}[{model}]{RESET} 📁 {dir_name} | 🌿 {branch} {git_status}"
+    left = f"{account} {CYAN}[{model}]{RESET}{effort_fmt} 📁 {dir_name} | 🌿 {branch} {git_status}"
 else:
-    left = f"{account} {CYAN}[{model}]{RESET} 📁 {dir_name}"
+    left = f"{account} {CYAN}[{model}]{RESET}{effort_fmt} 📁 {dir_name}"
 print(right_align(left, f"{machine}{rc}"))
 
 cost_fmt = f"${cost:.2f}"
