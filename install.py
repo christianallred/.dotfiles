@@ -24,7 +24,7 @@ COMPONENTS = {
     "lazygit": "~/.config/lazygit",
     "ghostty": "~/.config/ghostty",
     "rex": "~/.config/rex (session/worktree actions, tab keys) and the Claude status hooks for Rex",
-    "claude": "statusline and ready-sound hooks in ~/.claude",
+    "claude": "statusline and ready-sound hooks in ~/.claude, and the second account folder if .zsh_secrets names one",
 }
 
 # (component, command, what uses it, brew package, apt package)
@@ -257,6 +257,38 @@ def configure_claude_settings(selected):
     settings_path.write_text(json.dumps(settings, indent=2) + "\n")
 
 
+def claude_alt_account():
+    """Name of the second Claude account: CLAUDE_ALT_ACCOUNT in the git-ignored .zsh_secrets."""
+    secrets = DOTFILES / ".zsh_secrets"
+    if not secrets.exists():
+        return None
+    match = re.search(r"""^(?:export )?CLAUDE_ALT_ACCOUNT=["']?([\w-]+)""", secrets.read_text(), re.M)
+    return match and match[1]
+
+
+def link_claude_alt_account():
+    """Share the settings, CLAUDE.md and skills of ~/.claude with the second account.
+
+    Login, history, sessions and plugins stay separate.
+    """
+    name = claude_alt_account()
+    if not name:
+        return
+
+    main_dir = HOME / ".claude"
+    shared = [main_dir / "settings.json", main_dir / "CLAUDE.md"]
+    if (main_dir / "skills").is_dir():
+        # skills/synced belongs to the logged-in account, so it is not shared
+        shared += [s for s in sorted((main_dir / "skills").iterdir()) if s.name != "synced"]
+
+    account_dir = HOME / f".claude-{name}"
+    account_dir.mkdir(mode=0o700, exist_ok=True)
+    for src in shared:
+        if src.exists():
+            rel = src.relative_to(main_dir)
+            link(f"claude-{name} {rel}", src, account_dir / rel)
+
+
 def parse_args():
     parser = argparse.ArgumentParser(
         description="Link the dotfiles into place. Everything is installed unless --only or --skip say otherwise.",
@@ -330,6 +362,8 @@ def main():
 
     if selected & {"claude", "tmux", "rex"}:
         configure_claude_settings(selected)
+    if "claude" in selected:
+        link_claude_alt_account()
 
 
 if __name__ == "__main__":

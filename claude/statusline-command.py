@@ -5,6 +5,7 @@ import os
 import platform
 import re
 import unicodedata
+import zlib
 import socket
 import subprocess
 from datetime import datetime
@@ -111,11 +112,12 @@ host = socket.gethostname().split(".")[0]
 machine = pill(f"{host} · {os_name}", *OS_BADGE.get(os_name, OS_BADGE["linux"]))
 
 # Remote control badge: the status line input has no remote control field, but
-# while it is on, this session's ~/.claude/sessions/<pid>.json carries a
+# while it is on, this session's sessions/<pid>.json in the config folder carries a
 # bridgeSessionId (undocumented, so this may break in a future version)
 rc = ""
 sid = data.get("session_id")
-for f in (Path.home() / ".claude" / "sessions").glob("*.json"):
+claude_dir = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+for f in (claude_dir / "sessions").glob("*.json"):
     try:
         # utf-8: Windows reads cp1252 by default and fails on emoji in session names
         info = json.loads(f.read_text(encoding="utf-8"))
@@ -125,6 +127,24 @@ for f in (Path.home() / ".claude" / "sessions").glob("*.json"):
         if info.get("bridgeSessionId"):
             rc = " " + pill("📡 RC", 15, 28)  # white on green
         break
+
+# Account badge: the status line input has no account field, but Claude Code keeps
+# the logged-in account in .claude.json (undocumented, so this may break). The
+# color is picked from the email, so each account keeps its own on every machine.
+ACCOUNT_COLORS = [25, 90, 130, 23, 125, 58]  # dark boxes, white text
+config_dir = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home())
+try:
+    info = json.loads((config_dir / ".claude.json").read_text(encoding="utf-8"))
+    email = (info.get("oauthAccount") or {}).get("emailAddress") or ""
+except Exception:
+    email = ""
+if email:
+    account = pill(f"👤 {email}", 15, ACCOUNT_COLORS[zlib.crc32(email.encode()) % len(ACCOUNT_COLORS)])
+else:
+    account = pill("👤 account unknown", 15, 160)
+# These take the place of the login, so the email alone would mislead
+if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"):
+    account += " " + pill("API key set", 15, 160)
 
 # Context bar: a rounded track, filled in green / yellow / red by context usage
 if pct >= 90:
@@ -226,6 +246,11 @@ print(right_align(left, f"{machine}{rc}"))
 
 cost_fmt = f"${cost:.2f}"
 compact_fmt = f" | 🗜️ {compactions}" if compactions else ""
-print(f"Context: {bar} {pct}%{compact_fmt} | {YELLOW}{cost_fmt}{RESET} | ⏱️ {mins}m {secs}s | 📊 {' '.join(parts)}")
+usage = (f"Context: {bar} {pct}%{compact_fmt} | {YELLOW}{cost_fmt}{RESET} | ⏱️ {mins}m {secs}s | 📊 {' '.join(parts)}")
+# Too narrow for both: account first, so the cut-off part is never the email
+if 0 < terminal_width() < display_width(usage) + 1 + display_width(account) + RIGHT_MARGIN:
+    print(f"{account} {usage}")
+else:
+    print(right_align(usage, account))
 
 

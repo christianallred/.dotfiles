@@ -40,6 +40,30 @@ alias essh="ssh evileeyore@$EVILEEYORE_SERVER_IP"
 alias cr="claude --resume"
 alias cc="claude --continue"
 
+# Second Claude account, with its own login and history (settings are shared, see install.py).
+# The name and projects are private, so they are set in .zsh_secrets:
+#   CLAUDE_ALT_ACCOUNT=name
+#   CLAUDE_ALT_PROJECTS=(
+#     folder-in-code
+#   )
+# This gives a claude-<name> command, and makes `claude` open that account inside those
+# projects (and their worktrees). `command claude` always opens the normal one.
+if [[ -n $CLAUDE_ALT_ACCOUNT ]]; then
+  _claude_alt() { CLAUDE_CONFIG_DIR="$HOME/.claude-$CLAUDE_ALT_ACCOUNT" command claude "$@" }
+  alias "claude-$CLAUDE_ALT_ACCOUNT"=_claude_alt
+
+  claude() {
+    local project=${PWD#$HOME/code/}
+    project=${project#worktrees/}
+    project=${project%%/*}
+    if [[ $PWD == $HOME/code/* ]] && (( ${CLAUDE_ALT_PROJECTS[(Ie)$project]} )); then
+      _claude_alt "$@"
+    else
+      command claude "$@"
+    fi
+  }
+fi
+
 # git shit
 ga () {
   git commit -a -n --amend --no-edit
