@@ -2,11 +2,25 @@
 -- highlighting/indent are turned on per buffer with the built-in vim.treesitter.
 -- Needs the `tree-sitter` CLI and a C compiler to build parsers.
 local parsers = {
-  "javascript",
-  "typescript",
-  "tsx",
-  "lua",
+  "astro",
+  "bash",
+  "css",
+  "dockerfile",
   "go",
+  "gomod",
+  "gosum",
+  "hcl",
+  "html",
+  "javascript",
+  "json",
+  "lua",
+  "python",
+  "sql",
+  "terraform",
+  "toml",
+  "tsx",
+  "typescript",
+  "yaml",
 }
 
 return {

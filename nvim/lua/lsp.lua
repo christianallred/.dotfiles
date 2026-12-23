@@ -1,9 +1,12 @@
 vim.lsp.enable({
+  "bashls",
   "eslint",
   "gopls",
   "graphql",
   "jsonls",
   "lua_ls",
+  "pyright",
+  "terraformls",
   "ts_ls",
 })
 
